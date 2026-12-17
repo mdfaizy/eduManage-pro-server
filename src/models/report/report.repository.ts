@@ -1,12 +1,12 @@
 // repositories/report.repository.ts
 
-import prisma from "../../config/prisma";
-import { FeeReportFilters } from "./report.types";
+import prisma from "../../config/prisma.js";
+import { FeeReportFilters } from "./report.types.js";
 import {
   PaymentMethod,
   FeeStatus,
   PaymentTransactionStatus,
-} from "../../generated/prisma";
+} from "../../generated/prisma/index.js";
 
 import {
   startOfDay,
@@ -291,7 +291,7 @@ export class ReportRepository {
       };
     }
 
-    const receipts = await prisma.paymentReceipt.findMany({
+    const receipts = await prisma.payment.findMany({
       where: receiptWhere,
       select: {
         amount: true,
@@ -305,7 +305,7 @@ export class ReportRepository {
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
       if (monthlyData[key]) {
-        monthlyData[key].collected += receipt.amount;
+        monthlyData[key].collected += Number(receipt.amount);
       }
     });
 
@@ -366,7 +366,7 @@ export class ReportRepository {
               },
             },
           },
-          receipts: {
+          payments: {
             where: {
               status: PaymentTransactionStatus.SUCCESS,
             },
@@ -399,8 +399,8 @@ export class ReportRepository {
       lateFee: Number(fee.lateFee),
       status: fee.status,
       dueDate: fee.dueDate,
-      lastPaymentDate: fee.receipts[0]?.paymentDate || null,
-      lastPaymentAmount: fee.receipts[0]?.amount || 0,
+      lastPaymentDate: fee.payments[0]?.paymentDate || null,
+      lastPaymentAmount: fee.payments[0]?.amount || 0,
       invoiceNo: fee.invoiceNo,
     }));
 
@@ -443,7 +443,7 @@ export class ReportRepository {
     const pageSize = paginate ? Number(limit) : undefined;
 
     const [receipts, total] = await Promise.all([
-      prisma.paymentReceipt.findMany({
+      prisma.payment.findMany({
         where,
         include: {
           studentFee: {
@@ -469,7 +469,8 @@ export class ReportRepository {
               },
             },
           },
-          receivedBy: {
+          receipts: { orderBy: { issuedAt: "desc" }, take: 1, select: { receiptNo: true } },
+          collector: {
             select: {
               name: true,
               email: true,
@@ -479,13 +480,13 @@ export class ReportRepository {
         ...(paginate ? { skip: (currentPage - 1) * (pageSize as number), take: pageSize } : {}),
         orderBy: { paymentDate: 'desc' },
       }),
-      prisma.paymentReceipt.count({ where }),
+      prisma.payment.count({ where }),
     ]);
 
     const data = receipts.map((receipt) => ({
       id: receipt.id,
       date: receipt.paymentDate,
-      receiptNo: receipt.receiptNo,
+      receiptNo: receipt.receipts[0]?.receiptNo,
       studentName: receipt.studentFee.student.name,
       admissionNo: receipt.studentFee.student.academicRecords[0]?.admissionNo || 'N/A',
       className: receipt.studentFee.feeStructure.class?.name || 'N/A',
@@ -494,7 +495,7 @@ export class ReportRepository {
       transactionId: receipt.transactionId,
       status: receipt.status,
       remarks: receipt.remarks,
-      receivedBy: receipt.receivedBy?.name || 'System',
+      receivedBy: receipt.collector?.name || 'System',
     }));
 
     return {

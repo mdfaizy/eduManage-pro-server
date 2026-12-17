@@ -1,6 +1,6 @@
 // types/report.types.ts
 
-import { FeeStatus, PaymentMethod, PaymentTransactionStatus } from "../../generated/prisma";
+import { FeeStatus, PaymentMethod, PaymentTransactionStatus } from "../../generated/prisma/index.js";
 
 export interface FeeReportFilters {
   schoolId: number;

@@ -1,17 +1,14 @@
 import { Router } from "express";
-import { AcademicYearController } from "./academicYear.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./academicYear.controller.js";
 const router = Router();
-const controller = new AcademicYearController();
-
-router.post("/", authMiddleware ,controller.create);
-router.get("/",authMiddleware , controller.getAll);
-router.get("/active",authMiddleware , controller.getActive);
-router.get("/:id", authMiddleware ,controller.getById);
-router.put("/:id", authMiddleware ,controller.update);
-router.patch("/:id", authMiddleware ,controller.patch);
-router.patch("/:id/toggle",authMiddleware , controller.setActive);
-router.delete("/:id", authMiddleware ,controller.delete);
-
+router.post("/", c.create);
+router.get("/", c.all);
+router.get("/active", c.active);
+router.get("/history", c.history);
+router.get("/:id", c.one);
+router.put("/:id", c.update);
+router.patch("/:id", c.update);
+router.patch("/:id/toggle", c.activate);
+router.patch("/:id/close", c.close);
+router.delete("/:id", c.archive);
 export default router;

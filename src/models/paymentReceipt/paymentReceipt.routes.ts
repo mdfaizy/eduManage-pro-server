@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import {
   authMiddleware,
-} from "../../middlewares/auth";
+} from "../../middlewares/auth.js";
 
 import controller
   from "./paymentReceipt.controller.js";

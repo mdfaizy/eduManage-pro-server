@@ -20,14 +20,14 @@ model FeeHead {
 
   isOptional Boolean @default(false)
 
-  frequency DiscountApplyType @default(MONTHLY)
-  isActive  Boolean           @default(true)
+  frequency FeeFrequency @default(MONTHLY)
+  isActive  Boolean      @default(true)
 
   /////////////////////////////////////////////////////////////
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   feeStructureItems FeeStructureItem[]
 
@@ -44,6 +44,7 @@ model FeeHead {
   /////////////////////////////////////////////////////////////
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId])
 }
 
@@ -70,11 +71,11 @@ model FeeStructure {
   // FEES
   /////////////////////////////////////////////////////////////
 
-  monthlyFee Float @default(0)
+  monthlyFee Decimal @default(0) @db.Decimal(12, 2)
 
-  yearlyFee Float @default(0)
+  yearlyFee Decimal @default(0) @db.Decimal(12, 2)
 
-  oneTimeFee Float @default(0)
+  oneTimeFee Decimal @default(0) @db.Decimal(12, 2)
 
   dueDay Int
 
@@ -84,11 +85,11 @@ model FeeStructure {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   items FeeStructureItem[]
 
@@ -103,6 +104,7 @@ model FeeStructure {
   /////////////////////////////////////////////////////////////
 
   @@unique([schoolId, academicYearId, classId])
+  @@unique([id, schoolId])
   @@index([schoolId])
   @@index([classId])
   @@index([academicYearId])
@@ -129,9 +131,9 @@ model FeeStructureItem {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+  feeStructure FeeStructure @relation(fields: [feeStructureId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
+  feeHead FeeHead @relation(fields: [feeHeadId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -140,6 +142,10 @@ model FeeStructureItem {
   updatedAt DateTime @updatedAt
 
   /////////////////////////////////////////////////////////////
+
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([feeStructureId, feeHeadId])
   @@index([feeStructureId])
@@ -201,20 +207,20 @@ model StudentFee {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id])
+  feeStructure FeeStructure @relation(fields: [feeStructureId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   items StudentFeeItem[]
 
   // receipts PaymentReceipt[]
 
   payments Payment[]
-  receipts PaymentReceipt[]
+  // receipts PaymentReceipt[]
   // refunds   Refund[]
-  refunds  Refund[]         @relation("StudentFeeRefunds")
+  refunds  Refund[]  @relation("StudentFeeRefunds")
 
   feeRefunds FeeRefund[] @relation("StudentFeeFeeRefunds")
 
@@ -228,10 +234,16 @@ model StudentFee {
 
   /////////////////////////////////////////////////////////////
 
+  lateFeeWaived Decimal @default(0) @db.Decimal(10, 2)
+
   @@unique([studentId, feeStructureId, month, year])
+  @@unique([id, schoolId, studentId])
+  @@unique([id, schoolId])
   @@index([studentId])
   @@index([schoolId])
   @@index([status])
+  @@index([schoolId, status, dueDate])
+  @@index([schoolId, studentId, status])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -253,9 +265,9 @@ model StudentFeeItem {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
+  studentFee StudentFee @relation(fields: [studentFeeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
+  feeHead FeeHead @relation(fields: [feeHeadId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -263,61 +275,14 @@ model StudentFeeItem {
 
   /////////////////////////////////////////////////////////////
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([studentFeeId, feeHeadId])
   @@index([studentFeeId])
   @@index([feeHeadId])
 }
-
-///////////////////////////////////////////////////////////////
-// 💳 PAYMENT RECEIPT
-///////////////////////////////////////////////////////////////
-
-// model PaymentReceipt {
-//   id Int @id @default(autoincrement())
-
-//   /////////////////////////////////////////////////////////////
-
-//   schoolId Int
-
-//   studentFeeId Int
-
-//   receiptNo String @unique
-
-//   amount Float
-
-//   paymentDate DateTime @default(now())
-
-//   paymentMethod PaymentMethod
-
-//   transactionId String?
-
-//   remarks String?
-
-//   receivedById Int?
-
-//   status PaymentTransactionStatus @default(SUCCESS)
-
-//   /////////////////////////////////////////////////////////////
-//   // RELATIONS
-//   /////////////////////////////////////////////////////////////
-
-//   school School    @relation(fields: [schoolId], references: [id])
-
-//   studentFee StudentFee    @relation(fields: [studentFeeId], references: [id])
-
-//   receivedBy User?    @relation(fields: [receivedById], references: [id])
-
-//   /////////////////////////////////////////////////////////////
-
-//   createdAt DateTime @default(now())
-
-//   @@index([schoolId])
-
-//   @@index([studentFeeId])
-
-//   @@index([paymentDate])
-
-//   @@map("paymentreceipt")
-// }
 
 model Report {
   id          Int        @id @default(autoincrement())
@@ -328,8 +293,8 @@ model Report {
   generatedBy Int
   createdAt   DateTime   @default(now())
 
-  school School @relation(fields: [schoolId], references: [id])
-  user   User   @relation(fields: [generatedBy], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user   User   @relation(fields: [generatedBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([schoolId])
 }
@@ -349,7 +314,7 @@ model Scholarship {
 
   type ScholarshipType
 
-  amount Float
+  amount Decimal @db.Decimal(12, 2)
 
   description String?
 
@@ -359,7 +324,7 @@ model Scholarship {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   studentScholarships StudentScholarship[]
 
@@ -370,6 +335,7 @@ model Scholarship {
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId])
 }
 
@@ -392,11 +358,11 @@ model StudentScholarship {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  scholarship Scholarship @relation(fields: [scholarshipId], references: [id])
+  scholarship Scholarship @relation(fields: [scholarshipId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -444,11 +410,11 @@ model StudentDiscount {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
+  feeHead FeeHead @relation(fields: [feeHeadId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -470,7 +436,7 @@ model TransportRoute {
   name        String
   pickupPoint String?
 
-  amount Float
+  amount Decimal @db.Decimal(12, 2)
 
   isActive Boolean @default(true)
 
@@ -478,7 +444,7 @@ model TransportRoute {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   studentAcademicRecords StudentAcademicRecord[]
 
@@ -489,6 +455,7 @@ model TransportRoute {
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId])
 }
 
@@ -505,7 +472,7 @@ model BookPackage {
 
   name String
 
-  amount Float
+  amount Decimal @db.Decimal(12, 2)
 
   isActive Boolean @default(true)
 
@@ -513,9 +480,9 @@ model BookPackage {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -549,7 +516,15 @@ model FeeRefund {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  studentFee StudentFee @relation("StudentFeeFeeRefunds", fields: [studentFeeId], references: [id])
+  studentFee StudentFee @relation("StudentFeeFeeRefunds", fields: [studentFeeId, schoolId, studentId], references: [id, schoolId, studentId], onDelete: Restrict, onUpdate: Restrict)
+
+  creator User? @relation("createdFeeRefunds", fields: [createdBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, studentId])
 }
 
 model LateFeeWaiver {
@@ -561,7 +536,9 @@ model LateFeeWaiver {
   waivedBy     Int
   waivedAt     DateTime @default(now())
 
-  school     School     @relation(fields: [schoolId], references: [id])
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
-  user       User       @relation(fields: [waivedBy], references: [id])
+  school     School     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  studentFee StudentFee @relation(fields: [studentFeeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  user       User       @relation(fields: [waivedBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, studentFeeId])
 }

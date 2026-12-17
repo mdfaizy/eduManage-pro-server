@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { PaymentController } from "./payment.controller";
-import { authMiddleware } from "../../middlewares/auth";
+import { PaymentController } from "./payment.controller.js";
+import { authMiddleware } from "../../middlewares/auth.js";
 
 const router = Router();
 

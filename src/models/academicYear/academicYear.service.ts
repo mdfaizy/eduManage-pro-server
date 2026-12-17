@@ -1,79 +1,72 @@
-import { AcademicYearRepository } from "./academicYear.repository";
+import * as a from "../academic/core.js";
+import * as db from "./academicYear.repository.js";
 
-export class AcademicYearService {
-  private repo = new AcademicYearRepository();
-
-  // ✅ CREATE
-  async create(data: any) {
-    if (!data.startDate || !data.endDate) {
-      throw new Error("startDate and endDate are required");
-    }
-
-    const start = new Date(data.startDate);
-    const end = new Date(data.endDate);
-
-    if (start >= end) {
-      throw new Error("Start date must be before end date");
-    }
-
-    return this.repo.create({
-      ...data,
-      startDate: start, // 🔥 FIX
-      endDate: end,     // 🔥 FIX
+const date = a.z.iso.date().transform((d) => new Date(d));
+const year = a.z.object({ name: a.name, startDate: date, endDate: date }).strict();
+export async function create(c: a.Ctx, body: unknown) {
+  const { isActive, ...data } = year.extend({ isActive: a.z.boolean().optional() }).parse(body);
+  if (isActive) a.allow(c, "academicYear.activate");
+  await db.range(c, data.startDate, data.endDate);
+  const row = await a.log(
+    c,
+    "AcademicYear",
+    "create",
+    await c.tx.academicYear.create({
+      data: {
+        ...data,
+        schoolId: c.schoolId,
+        isActive: false,
+        lifecycle: "DRAFT",
+        timetableState: "DRAFT",
+        changedById: c.userId,
+      },
+    }),
+  );
+  return isActive ? transition(c, row.id, "activate") : row;
+}
+export async function update(c: a.Ctx, id: number, body: unknown) {
+  const data = year.partial().parse(body);
+  a.invalid(!Object.keys(data).length);
+  const old = await a.openYear(c, id);
+  const where = { id, schoolId: c.schoolId };
+  const ref = a.requireRow(await c.tx.academicYear.findFirst({ where, select: { _count: true } }));
+  a.conflict(a.occupied(ref._count));
+  await db.range(c, data.startDate ?? old.startDate, data.endDate ?? old.endDate, id);
+  return a.log(c, "AcademicYear", "update", await c.tx.academicYear.update({ where, data }), old);
+}
+export async function transition(c: a.Ctx, id: number, action: "activate" | "close" | "archive") {
+  const { tx, schoolId } = c;
+  const old = await db.one(c, id);
+  if (action === "archive") a.conflict(old.lifecycle !== "CLOSED", "Close year before archiving");
+  else await a.openYear(c, id, true);
+  if (action === "activate") {
+    await db.range(c, old.startDate, old.endDate, id);
+    const previous = await tx.academicYear.findMany({
+      where: { schoolId, isActive: true, id: { not: id } },
     });
+    await tx.academicYear.updateMany({
+      where: { schoolId, isActive: true, id: { not: id } },
+      data: { isActive: false, changedById: c.userId },
+    });
+    for (const row of previous)
+      await a.log(c, "AcademicYear", "deactivate", { ...row, isActive: false }, row);
   }
-
-  // ✅ GET ALL
-  async getAll(schoolId: number) {
-    return this.repo.findAll(schoolId);
-  }
-
-  // ✅ GET BY ID (NEW)
-  async getById(id: number) {
-    const year = await this.repo.findById(id);
-    if (!year) throw new Error("Academic year not found");
-    return year;
-  }
-
-  // ✅ SET ACTIVE (toggle safe)
-  async setActive(id: number, schoolId: number) {
-    const year = await this.repo.findById(id);
-    if (!year) throw new Error("Academic year not found");
-
-    return this.repo.setActive(id, schoolId);
-  }
-
-  // ✅ PUT (full update)
-  async update(id: number, data: any) {
-    if (data.startDate && data.endDate) {
-      const start = new Date(data.startDate);
-      const end = new Date(data.endDate);
-
-      if (start >= end) {
-        throw new Error("Start date must be before end date");
-      }
-
-      data.startDate = start;
-      data.endDate = end;
-    }
-
-    return this.repo.update(id, data);
-  }
-
-  // ✅ PATCH (partial update)
-  async patch(id: number, data: any) {
-    return this.repo.update(id, data);
-  }
-
-  // ✅ DELETE
-  async delete(id: number) {
-    return this.repo.delete(id);
-  }
-
-  // ✅ GET ACTIVE
-  async getActive(schoolId: number) {
-    const year = await this.repo.getActive(schoolId);
-    if (!year) throw new Error("No active academic year set");
-    return year;
-  }
+  return a.log(
+    c,
+    "AcademicYear",
+    action,
+    await tx.academicYear.update({
+      where: { schoolId, id },
+      data: {
+        isActive: action === "activate",
+        changedById: c.userId,
+        ...(action === "activate"
+          ? { lifecycle: "ACTIVE" as const, activatedAt: new Date() }
+          : action === "close"
+            ? { lifecycle: "CLOSED" as const, closedAt: new Date() }
+            : { lifecycle: "ARCHIVED" as const, archivedAt: new Date() }),
+      },
+    }),
+    old,
+  );
 }

@@ -1,187 +1,50 @@
-import { Request, Response } from "express";
-import { UserService } from "./user.service.js";
-import { parseId } from "../../utils/parseId.js";
-
-export class UserController {
-  private service = new UserService();
-
-  async createUser(req: Request, res: Response) {
-    try {
-      const schoolId = (req as any).user.schoolId;
-      const user = await this.service.inviteUser(req.body, schoolId);
-      res.status(201).json({ success: true, message: "Invite sent", user });
-    } catch (e: any) {
-      res.status(e.statusCode || 400).json({ success: false, message: e.message });
-    }
-  }
-
-  async setPassword(req: Request, res: Response) {
-    try {
-      await this.service.setPassword(req.body.token, req.body.password);
-      res.json({ success: true, message: "Password set successfully" });
-    } catch (e: any) {
-      res.status(400).json({ success: false, message: e.message });
-    }
-  }
-
-  // async getUsers(req: Request, res: Response) {
-  //   try {
-  //     const schoolId = (req as any).user.schoolId;
-  //     const role = req.query.role as string | undefined;
-  //     console.log("ROLE FROM QUERY 👉", role);
-  //     const users = await this.service.getUsers(schoolId, role);
-  //     res.json({ success: true, data: users });
-  //   } catch (e: any) {
-  //     res.status(500).json({ success: false, message: e.message });
-  //   }
-  // }
-
-  async getUsers(req: Request, res: Response) {
-  try {
-    console.log("REQ.USER 👉", (req as any).user);
-
-    const schoolId = (req as any).user?.schoolId;
-    console.log("SCHOOL ID 👉", schoolId);
-
-    const role = req.query.role as string | undefined;
-    console.log("ROLE FROM QUERY 👉", role);
-
-    const users = await this.service.getUsers(schoolId, role);
-    res.json({ success: true, data: users });
-  } catch (e: any) {
-    console.error("GET USERS ERROR 👉", e);
-    res.status(500).json({ success: false, message: e.message });
-  }
+import type {RequestHandler} from "express";
+import {z} from "zod";
+import {schoolActor} from "../../middlewares/permission.middleware.js";
+import {email} from "../auth/auth.validation.js";
+import {UserService} from "./user.service.js";
+const service=new UserService();
+const id=z.coerce.number().int().positive();
+const name=z.string().trim().min(1).max(191);
+const status=z.object({isActive:z.boolean()}).strict();
+function permission(granted:boolean):RequestHandler{
+  return async(req,res)=>{
+    const {permissionId}=z.object({permissionId:id}).strict().parse(req.body);
+    await service.override(schoolActor(res),id.parse(req.params.id),permissionId,granted);
+    res.json({success:true,message:granted?"Permission granted":"Permission revoked"});
+  };
 }
-
-getUsersPaginated = async (req: Request, res: Response) => {
-  try {
-    const schoolId = (req as any).user?.schoolId;
-
-    if (!schoolId) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
-    }
-
-    const page = Math.max(Number(req.query.page) || 1, 1);
-    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 100);
-    const search = (req.query.search as string) || "";
-    const role = req.query.role as string | undefined;
-
-    const result = await this.service.getUsersPaginated(
-      schoolId,
-      page,
-      limit,
-      search,
-      role
-    );
-
-    res.json({
-      success: true,
-      data: result.data,
-      meta: result.meta,
-    });
-  } catch (e: any) {
-    console.error("GET USERS PAGINATED ERROR 👉", e);
-    res.status(500).json({
-      success: false,
-      message: e.message,
-    });
-  }
-};
-async updateUser(req: Request, res: Response) {
-  try {
-    const id = parseId(req.params.id);
-
-    const user = await this.service.updateUser(id, req.body);
-
-    res.json({
-      success: true,
-      message: "User updated",
-      data: user,
-    });
-  } catch (e: any) {
-    res.status(e.statusCode || 500).json({
-      success: false,
-      message: e.message,
-    });
-  }
-}
-  async getUser(req: Request, res: Response) {
-    try {
-      const id = parseId(req.params.id);
-      const user = await this.service.getUser(id);
-      res.json({ success: true, data: user });
-    } catch (e: any) {
-      res.status(e.statusCode || 500).json({ success: false, message: e.message });
-    }
-  }
-
-  async updateUserStatus(req: Request, res: Response) {
-    try {
-      const id = parseId(req.params.id);
-      await this.service.updateUserStatus(id, req.body.isActive);
-      res.json({ success: true, message: "Status updated" });
-    } catch (e: any) {
-      res.status(e.statusCode || 500).json({ success: false, message: e.message });
-    }
-  }
-
-  async assignRole(req: Request, res: Response) {
-    try {
-      const userId = parseId(req.body.userId);
-      const roleId = parseId(req.body.roleId);
-      await this.service.assignRole(userId, roleId);
-      res.json({ success: true, message: "Role assigned" });
-    } catch (e: any) {
-      res.status(e.statusCode || 500).json({ success: false, message: e.message });
-    }
-  }
-
-  // async deleteUser(req: Request, res: Response) {
-  //   try {
-  //     const id = parseId(req.params.id);
-  //     await this.service.deleteUser(id);
-  //     res.json({ success: true, message: "User deleted" });
-  //   } catch (e: any) {
-  //     res.status(e.statusCode || 500).json({ success: false, message: e.message });
-  //   }
-  // }
-
-  async deleteUser(req: Request, res: Response) {
-  try {
-    const id = parseId(req.params.id);
-    await this.service.softDeleteUser(id);
-    res.json({ success: true, message: "User deleted" });
-  } catch (e: any) {
-    res.status(500).json({ success: false, message: e.message });
-  }
-}
-
-  async getUserPermissions(req: Request, res: Response) {
-  const userId = Number(req.params.id);
-  const permissions = await this.service.getUserPermissions(userId);
-  res.json({ success: true, data: permissions });
-}
-
-async grantPermission(req: Request, res: Response) {
-  const userId = Number(req.params.id);
-  const { permissionId } = req.body;
-
-  await this.service.grantPermission(userId, permissionId);
-  res.json({ success: true, message: "Permission granted" });
-}
-
-async revokePermission(req: Request, res: Response) {
-  const userId = Number(req.params.id);
-  const { permissionId } = req.body;
-
-  await this.service.revokePermission(userId, permissionId);
-  res.json({ success: true, message: "Permission revoked" });
-}
-
-}
-
-export default new UserController();
+export default {
+  async createUser(req,res){
+    const payload=z.object({name,email,roleId:id}).strict().parse(req.body);
+    const user=await service.invite(schoolActor(res),payload);
+    res.status(201).json({success:true,message:"Invite sent",user});
+  },
+  async getUsersPaginated(req,res){
+    const {page,limit,search,role}=z.object({page:id.max(100000).default(1),limit:id.max(100).default(10),
+      search:z.string().trim().max(191).optional(),role:z.string().trim().max(191).toUpperCase().optional()}).parse(req.query);
+    res.json({success:true,...await service.list(schoolActor(res).schoolId,page,limit,search,role)});
+  },
+  async getUser(req,res){res.json({success:true,data:await service.get(schoolActor(res),id.parse(req.params.id))})},
+  async updateUser(req,res){
+    const data=z.object({name}).strict().parse(req.body);
+    res.json({success:true,data:await service.update(schoolActor(res),id.parse(req.params.id),data)});
+  },
+  async updateUserStatus(req,res){
+    await service.update(schoolActor(res),id.parse(req.params.id),status.parse(req.body));
+    res.json({success:true,message:"Status updated"});
+  },
+  async deleteUser(req,res){
+    await service.update(schoolActor(res),id.parse(req.params.id),{isDeleted:true,isActive:false});
+    res.json({success:true,message:"User deleted"});
+  },
+  async assignRole(req,res){
+    const {userId,roleId}=z.object({userId:id,roleId:id}).strict().parse(req.body);
+    await service.assign(schoolActor(res),userId,roleId);
+    res.json({success:true,message:"Role assigned"});
+  },
+  async getUserPermissions(req,res){
+    res.json({success:true,data:await service.permissions(schoolActor(res),id.parse(req.params.id))});
+  },
+  grantPermission:permission(true),revokePermission:permission(false)
+} satisfies Record<string,RequestHandler>;

@@ -1,24 +1,17 @@
 import { Router } from "express";
-import { TimetableController } from "./timetable.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./timetable.controller.js";
 const router = Router();
-const controller = new TimetableController();
-
-// router.post("/", authMiddleware, controller.create);
-router.post("/bulk", authMiddleware, controller.bulkCreate);
-
-router.get("/", authMiddleware, controller.getAll);
-router.get(
-  "/admin-view",
-  authMiddleware,
-  controller.getAdminTimetable
-);
-router.get(
-  "/my-timetable",
-  authMiddleware,
-  controller.getMyTimetable
-);
-router.delete("/:id", authMiddleware, controller.remove);
-
+router.get("/", c.all);
+router.get("/admin-view", c.all);
+router.get("/my-timetable", c.mine);
+router.get("/history", c.history);
+router.get("/releases", c.releases);
+router.get("/:id", c.one);
+router.post("/", c.create);
+router.post("/bulk", c.bulk);
+router.patch("/:id", c.update);
+router.delete("/:id", c.remove);
+router.patch("/year/:id/publish", c.publish);
+router.patch("/year/:id/unpublish", c.unpublish);
+router.patch("/year/:id/archive", c.archive);
 export default router;

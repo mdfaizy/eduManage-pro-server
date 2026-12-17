@@ -1,12 +1,10 @@
 import { Router } from "express";
-import { TeacherSubjectController } from "./teacherSubject.controller";
-
+import * as c from "./teacherSubject.controller.js";
 const router = Router();
-const controller = new TeacherSubjectController();
-
-router.post("/", controller.assign);
-router.get("/", controller.getAll); 
-router.get("/teacher/:teacherId", controller.getByTeacher);
-router.delete("/:id", controller.remove);
-
+router.post("/", c.create);
+router.get("/", c.all);
+router.get("/history", c.history);
+router.get("/teacher/:teacherId", c.all);
+router.patch("/:id", c.update);
+router.delete("/:id", c.remove);
 export default router;

@@ -1,3 +1,4 @@
+import {schoolActor} from "../../middlewares/permission.middleware.js";
 import {
   Request,
   Response,
@@ -18,7 +19,7 @@ class StudentScholarshipController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await service.create({
@@ -55,7 +56,7 @@ class StudentScholarshipController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await service.getAll(
@@ -90,7 +91,7 @@ class StudentScholarshipController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await service.getOne(
@@ -126,7 +127,7 @@ class StudentScholarshipController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await service.update(
@@ -165,7 +166,7 @@ class StudentScholarshipController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       await service.delete(
         Number(req.params.id),
@@ -201,7 +202,7 @@ class StudentScholarshipController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await service.toggle(

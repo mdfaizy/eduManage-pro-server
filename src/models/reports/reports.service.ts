@@ -1,7 +1,7 @@
 import {
   ReportsRepository,
   PaymentReportQuery,
-} from "./reports.repository";
+} from "./reports.repository.js";
 
 export class ReportsService {
   // =====================================================

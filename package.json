@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "nodemon --watch src --exec tsx src/server.ts",
-    "build": "tsc",
+    "build": "tsc && node scripts/copy-prisma.mjs",
     "start": "node dist/server.js",
-    "prisma": "prisma"
+    "prisma": "prisma",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test unit/access.test.mjs unit/phase3.test.mjs unit/phase6.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.3.0",
@@ -28,10 +30,13 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.0.10",
+    "@types/nodemailer": "^7.0.12",
     "nodemon": "^3.1.11",
     "prisma": "^7.8.0",
     "ts-node": "^10.9.2",

@@ -1,262 +1,142 @@
-// src/models/teacher/teacher.service.ts
-import prisma from "../../config/prisma";
-import { TeacherRepository } from "./teacher.repository";
+import * as a from "../people/core.js";
+import * as db from "./teacher.repository.js";
 
-export class TeacherService {
-  private repo = new TeacherRepository();
-
-  // async createTeacher(userId: number, schoolId: number) {
-
-  //   // 🔍 1. Check user exists
-  //   const user = await prisma.user.findUnique({
-  //     where: { id: userId },
-  //   });
-
-  //   if (!user) {
-  //     throw new Error("User not found. Create user first.");
-  //   }
-
-  //   // 🔒 2. School safety check (multi-tenant security)
-  //   if (user.schoolId !== schoolId) {
-  //     throw new Error("User does not belong to your school.");
-  //   }
-
-  //   // ❌ 3. Prevent duplicate teacher profile
-  //   const existing = await prisma.teacher.findUnique({
-  //     where: { userId },
-  //   });
-
-  //   if (existing) {
-  //     throw new Error("Teacher profile already exists for this user.");
-  //   }
-
-  //   // ✅ 4. Create teacher
-  //   return this.repo.create({ userId, schoolId });
-  // }
-
-   private async generateTeacherCode(schoolId: number) {
-    const year = new Date().getFullYear(); // 2024
-
-    const count = await prisma.teacher.count({
-      where: {
-        schoolId,
-        createdAt: {
-          gte: new Date(`${year}-01-01`),
-          lte: new Date(`${year}-12-31`),
-        },
-      },
-    });
-
-    const next = count + 1;
-
-    return `SCH${schoolId}-${year}-TCH-${String(next).padStart(3, "0")}`;
+import * as accounts from "../people/accounts.js";
+import { randomUUID } from "node:crypto";
+import { reserve } from "../plan/entitlements.js";
+import * as employment from "../people/employment.js";
+const repo = new db.TeacherRepository();
+export async function create(c: a.Ctx, body: unknown) {
+  const { userId, name, email, mobile, phone, invite, teacherCode, ...profile } = db.input.parse(body);
+  if (profile.designationId) await employment.available(c, profile.designationId);
+  const code = teacherCode ?? "TCH-" + randomUUID();
+  const schoolId = c.schoolId;
+  a.conflict(
+    (await c.tx.teacher.findFirst({ where: { schoolId, teacherCode: code } })) ||
+      (await c.tx.staff.findFirst({ where: { schoolId, employeeCode: code } })),
+    "Employee code in use",
+  );
+  a.invalid(phone && mobile && phone !== mobile);
+  const user = await accounts.provision(c, "TEACHER", {
+    userId,
+    name,
+    email,
+    mobile: mobile ?? phone,
+    invite: invite ?? !!email,
+  });
+  const row = await repo.insert(c.tx, {
+    ...profile,
+    schoolId,
+    userId: user.id,
+    teacherCode: code,
+    phone: user.mobile,
+  });
+  await employment.start(c, "teacher", row, row.joiningDate ?? new Date());
+  await a.event(c, "Teacher", row.id, "create", { userId: user.id });
+  return db.one(c, row.id);
+}
+export async function update(c: a.Ctx, id: number, body: unknown) {
+  const { name, ...data } = db.profile.partial().parse(body);
+  a.invalid(!name && !Object.keys(data).length);
+  const old = await db.one(c, id);
+  a.conflict(["RESIGNED", "TERMINATED"].includes(old.status), "Final employment record");
+  a.invalid(data.joiningDate !== undefined, "Joining date is historical");
+  if (data.designationId) await employment.available(c, data.designationId);
+  if (
+    (data.designationId !== undefined && old.designationId !== data.designationId) ||
+    (data.employmentType !== undefined && data.employmentType !== old.employmentType)
+  )
+    await employment.change(c, "teacher", old, { ...old, ...data });
+  if (name) await accounts.rename(c, old.userId, name);
+  await c.tx.teacher.update({ where: { id, schoolId: c.schoolId }, data });
+  await a.event(c, "Teacher", id, "update", { designationId: data.designationId ?? old.designationId });
+  return db.one(c, id);
+}
+export async function status(c: a.Ctx, id: number, body: unknown) {
+  const { status, reason } = a.z
+    .object({ status: db.status, reason: a.name.optional() })
+    .strict()
+    .parse(body);
+  const old = await db.one(c, id, true);
+  const { tx, schoolId } = c;
+  a.conflict(status === old.status && !old.deletedAt, "Status unchanged");
+  const ended = status === "TERMINATED" || status === "RESIGNED";
+  a.invalid(status !== "ACTIVE" && !reason, "Reason required");
+  a.conflict(["RESIGNED", "TERMINATED"].includes(old.status), "Final employment record");
+  a.invalid(ended && old.joiningDate && old.joiningDate > new Date(), "Invalid employment dates");
+  if (old.deletedAt) {
+    a.conflict(status !== "ACTIVE");
+    await reserve(tx, schoolId, "teacher");
   }
-  // async createTeacher(userId: number, schoolId: number) {
-  //   // 1️⃣ Validate user
-  //   const user = await prisma.user.findUnique({
-  //     where: { id: userId },
-  //     include: {
-  //       roles: { include: { role: true } },
-  //       teacher: true,
-  //     },
-  //   });
-
-  //   if (!user) {
-  //     throw { statusCode: 404, message: "User not found" };
-  //   }
-
-  //   // 2️⃣ Same school check
-  //   if (user.schoolId !== schoolId) {
-  //     throw {
-  //       statusCode: 403,
-  //       message: "User does not belong to this school",
-  //     };
-  //   }
-
-  //   // 3️⃣ Role check (dynamic & safe)
-  //   const hasTeacherRole = user.roles.some(
-  //     r => r.role.name.toUpperCase() === "TEACHER"
-  //   );
-
-  //   if (!hasTeacherRole) {
-  //     throw {
-  //       statusCode: 400,
-  //       message: "User does not have TEACHER role",
-  //     };
-  //   }
-
-  //   // 4️⃣ Duplicate teacher protection
-  //   if (user.teacher) {
-  //     throw {
-  //       statusCode: 409,
-  //       message: "Teacher profile already exists",
-  //     };
-  //   }
-
-  //   // 5️⃣ Create teacher profile
-  //   return this.repo.create({
-  //     userId,
-  //     schoolId,
-  //   });
-  // }
-
-
-  async createTeacher(
-    userId: number,
-    schoolId: number,
-    payload: {
-      phone?: string;
-      gender?: string;
-      joiningDate?: string;
-      qualification?: string;
-    }
-  ) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: {
-        roles: { include: { role: true } },
-        teacher: true,
-      },
-    });
-
-    if (!user) throw { statusCode: 404, message: "User not found" };
-    if (user.schoolId !== schoolId)
-      throw { statusCode: 403, message: "Invalid school" };
-
-    const isTeacher = user.roles.some(
-      r => r.role.name === "TEACHER"
+  if (status !== "ACTIVE") {
+    const teacherId = id;
+    const activeYear = { lifecycle: { in: ["ACTIVE", "DRAFT"] as ("ACTIVE" | "DRAFT")[] } };
+    const where = { schoolId, teacherId, OR: [{ academicYearId: null }, { yearRecord: activeYear }] };
+    a.conflict(
+      (await tx.timetable.findFirst({ where: { schoolId, teacherId, academicYear: activeYear } })) ||
+        (await tx.teacherSubject.findFirst({ where })) ||
+        (await tx.classTeacher.findFirst({ where })),
+      "Revise affected schedules and reassign live duties first",
     );
-    if (!isTeacher)
-      throw { statusCode: 400, message: "User is not TEACHER" };
-
-    if (user.teacher)
-      throw { statusCode: 409, message: "Teacher already exists" };
-
-    const teacherCode = await this.generateTeacherCode(schoolId);
-
-    return this.repo.create({
-      userId,
-      schoolId,
-      teacherCode,
-      phone: payload.phone,
-      gender: payload.gender,
-      joiningDate: payload.joiningDate
-        ? new Date(payload.joiningDate)
-        : undefined,
-      qualification: payload.qualification,
-    });
   }
-
-
-  async getTeachers(schoolId: number) {
-    return this.repo.findAllBySchool(schoolId);
-  }
-
-  // async getTeachers(schoolId: number) {
-  //   return this.repo.findAll(schoolId);
-  // }
-//  async getTeacher(id: number) {
-//     const teacher = await prisma.teacher.findUnique({
-//       where: { id },
-//       include: { user: true },
-//     });
-
-//     if (!teacher) throw new Error("Teacher not found");
-
-//     return teacher;
-//   }
-
-async getTeacher(id: number) {
-  const teacher = await prisma.teacher.findUnique({
-    where: { id },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          isActive: true,
-        },
-      },
-    },
-  });
-
-  if (!teacher) {
-    throw new Error("Teacher not found");
-  }
-
-  return teacher;
-}
-
-async updateTeacher(
-  teacherId: number,
-  userData: {
-    name?: string;
-    email?: string;
-  },
-  teacherData: {
-    phone?: string;
-    gender?: string;
-    qualification?: string;
-    joiningDate?: string;
-  }
-) {
-  const teacher = await prisma.teacher.findUnique({
-    where: { id: teacherId },
-  });
-
-  if (!teacher) {
-    throw { statusCode: 404, message: "Teacher not found" };
-  }
-
-  // 🔹 Update USER (name/email)
-  if (userData.name || userData.email) {
-    await prisma.user.update({
-      where: { id: teacher.userId },
-      data: {
-        ...(userData.name && { name: userData.name }),
-        ...(userData.email && { email: userData.email }),
-      },
-    });
-  }
-
-  // 🔹 Update TEACHER profile
-  const updatedTeacher = await prisma.teacher.update({
-    where: { id: teacherId },
+  const at = old.deletedAt
+    ? (await employment.start(c, "teacher", { ...old, status }, new Date())).startedAt
+    : await employment.change(c, "teacher", old, { ...old, status }, reason);
+  await accounts.status(c, old.userId, status === "ACTIVE");
+  await tx.teacher.update({
+    where: { schoolId, id },
     data: {
-      ...(teacherData.phone && { phone: teacherData.phone }),
-      ...(teacherData.gender && { gender: teacherData.gender }),
-      ...(teacherData.qualification && {
-        qualification: teacherData.qualification,
-      }),
-      ...(teacherData.joiningDate && {
-        joiningDate: new Date(teacherData.joiningDate),
-      }),
-    },
-    include: {
-      user: {
-        select: { name: true, email: true, isActive: true },
-      },
+      status,
+      deletedAt: null,
+      leavingDate: ended ? at : undefined,
+      leavingReason: ended ? reason : undefined,
     },
   });
-
-  return updatedTeacher;
+  await a.event(c, "Teacher", id, "status", { from: old.status, to: status });
+  return db.one(c, id);
+}
+export async function invite(c: a.Ctx, id: number, body: unknown) {
+  const row = await db.one(c, id);
+  a.conflict(row.status !== "ACTIVE");
+  const { email } = a.z
+    .object({ email: a.email.optional() })
+    .strict()
+    .parse(body ?? {});
+  return accounts.retry(c, row.userId, "TEACHER", email);
 }
 
-async toggleTeacherStatus(userId: number) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return prisma.user.update({
-    where: { id: userId },
+export async function rejoin(c: a.Ctx, id: number, body: unknown) {
+  a.allow(c, "teacher.status");
+  const { joiningDate, designationId, employmentType } = a.z
+    .object({
+      joiningDate: a.date.optional(),
+      designationId: a.id.optional(),
+      employmentType: a.name.optional(),
+    })
+    .strict()
+    .parse(body ?? {});
+  const old = await db.one(c, id, true);
+  a.conflict(
+    !["RESIGNED", "TERMINATED"].includes(old.status) || !old.leavingDate,
+    "Employment is not ended",
+  );
+  if (old.deletedAt) await reserve(c.tx, c.schoolId, "teacher");
+  const at = joiningDate ?? new Date();
+  a.invalid(!old.leavingDate || at < old.leavingDate || at > new Date(), "Invalid rejoining date");
+  const row = await c.tx.teacher.update({
+    where: { id, schoolId: c.schoolId },
     data: {
-      isActive: !user.isActive, // 🔥 toggle
+      status: "ACTIVE",
+      joiningDate: at,
+      designationId,
+      employmentType,
+      deletedAt: null,
+      leavingDate: null,
+      leavingReason: null,
     },
   });
-}
-
-
+  await employment.start(c, "teacher", row, at);
+  await accounts.status(c, row.userId, true);
+  await a.event(c, "teacher", id, "rejoin");
+  return db.one(c, id);
 }

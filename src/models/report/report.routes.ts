@@ -1,9 +1,9 @@
 // routes/report.routes.ts
 
 import { Router } from "express";
-import { ReportController } from "./report.controller";
-import { authMiddleware } from "../../middlewares/auth";
-import { authorizePermissions } from "../../middlewares/permission.middleware";
+import { ReportController } from "./report.controller.js";
+import { authMiddleware } from "../../middlewares/auth.js";
+import { authorizePermissions } from "../../middlewares/permission.middleware.js";
 
 const router = Router();
 
@@ -65,7 +65,7 @@ router.get(
 // GET - Export Excel
 router.get(
   "/export/excel",
-  // authorizePermissions(["EXPORT_REPORT"]),
+  // authorizePermissions(["report.export"]),
   authMiddleware, 
   ReportController.exportExcel
 );
@@ -73,14 +73,14 @@ router.get(
 // GET - Export CSV
 router.get(
   "/export/csv",
-  authorizePermissions(["EXPORT_REPORT"]),
+  authorizePermissions(["report.export"]),
   ReportController.exportCSV
 );
 
 // GET - Generate PDF
 router.get(
   "/export/pdf",
-  authorizePermissions(["EXPORT_REPORT"]),
+  authorizePermissions(["report.export"]),
   ReportController.generatePDF
 );
 

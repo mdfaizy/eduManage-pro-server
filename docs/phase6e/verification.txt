@@ -1,0 +1,40 @@
+6e-validate
+> server@1.0.0 prisma
+> prisma validate
+Prisma schema loaded from prisma.
+The schemas at prisma are valid 🚀
+
+6e-generate
+> server@1.0.0 prisma
+> prisma generate
+Prisma schema loaded from prisma.
+✔ Generated Prisma Client (v7.8.0) to .\src\generated\prisma in 11.27s
+
+6e-server
+> server@1.0.0 typecheck
+> tsc --noEmit
+
+6e-build
+> server@1.0.0 build
+> tsc && node scripts/copy-prisma.mjs
+
+client-build
+> free-nextjs-admin-dashboard@2.2.2 build
+> next build
+   ▲ Next.js 16.0.10 (Turbopack)
+ ✓ Compiled successfully in 60s
+ ✓ Generating static pages using 7 workers (105/105) in 24.7s
+
+6e-verified
+Prisma schema loaded from prisma.
+Datasource "db": MySQL database "school_saas_v2" at "localhost:3306"
+4 migrations found in prisma/migrations
+Database schema is up to date!
+Existing administrator verified, unchanged 28 permissions
+
+6e-scheduler-final
+﻿🧹 Deleted 0 expired tokens
+Completed subscription tick 2026-12-17T10:31:00.000Z
+Completed subscription tick 2026-12-17T10:32:00.000Z
+
+Frontend tsc --noEmit exit 0, zero diagnostics

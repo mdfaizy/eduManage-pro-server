@@ -1,39 +1,230 @@
+// model Teacher {
+//   id              Int              @id @default(autoincrement())
+//   userId          Int
+//   schoolId        Int
+//   teacherCode     String           @unique
+//   phone           String?
+//   gender          String?
+//   joiningDate     DateTime?
+//   qualification   String?
+//   user            User             @relation(fields: [userId], references: [id])
+//   school          School           @relation(fields: [schoolId], references: [id])
+//   classTeachers   ClassTeacher[]
+//   teacherSubjects TeacherSubject[]
+
+//   timetables Timetable[]
+//   createdAt  DateTime    @default(now())
+//   updatedAt  DateTime    @updatedAt
+
+//   @@unique([userId])
+// }
+
+// model Staff {
+//   id            Int @id @default(autoincrement())
+//   userId        Int
+//   schoolId      Int
+//   designationId Int
+// }
+
+// model Designation {
+//   id   Int    @id @default(autoincrement())
+//   name String
+// }
+
+// model Payroll {
+//   id      Int    @id @default(autoincrement())
+//   staffId Int
+//   salary  Float
+//   month   String
+// }
+
+///////////////////////////////////////////////////////////////
+// TEACHER
+///////////////////////////////////////////////////////////////
+// Name / mobile / email / password User table me hain.
+// Rule (service me enforce karo): teacher.schoolId == user.schoolId
+
 model Teacher {
-  id              Int              @id @default(autoincrement())
-  userId          Int
-  schoolId        Int
-  teacherCode     String           @unique
-  phone           String?
-  gender          String?
-  joiningDate     DateTime?
-  qualification   String?
-  user            User             @relation(fields: [userId], references: [id])
-  school          School           @relation(fields: [schoolId], references: [id])
+  employmentType String?
+
+  employmentPeriods EmploymentPeriod[] @relation("EmploymentPeriod_teacher")
+
+  documents PrivateDocument[] @relation("PrivateDocument_teacher")
+
+  recordedProgress SyllabusProgress[] @relation("SyllabusProgress_teacher")
+
+  intervals AssignmentInterval[] @relation("AssignmentInterval_teacher")
+
+  id Int @id @default(autoincrement())
+
+  userId   Int
+  schoolId Int
+
+  teacherCode   String
+  gender        String?
+  joiningDate   DateTime?
+  qualification String?
+
+  designationId Int?
+
+  status        EmploymentStatus @default(ACTIVE)
+  leavingDate   DateTime?
+  leavingReason String?
+
+  user        User         @relation(fields: [userId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  designation Designation? @relation(fields: [designationId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
   classTeachers   ClassTeacher[]
   teacherSubjects TeacherSubject[]
+  timetables      Timetable[]
+  payrolls        Payroll[]
 
-  timetables Timetable[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  deletedAt DateTime? // soft delete
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  phone String?
 
   @@unique([userId])
+  @@unique([schoolId, teacherCode])
+  @@unique([id, schoolId])
+  @@unique([userId, schoolId])
+  @@index([schoolId, status])
+  @@index([designationId])
 }
 
+///////////////////////////////////////////////////////////////
+// DESIGNATION
+///////////////////////////////////////////////////////////////
+
+model Designation {
+  isActive   Boolean   @default(true)
+  archivedAt DateTime?
+
+  periods EmploymentPeriod[] @relation("EmploymentPeriod_designation")
+
+  id Int @id @default(autoincrement())
+
+  schoolId    Int
+  name        String
+  description String?
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  teachers Teacher[]
+  staff    Staff[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([schoolId, name])
+  @@unique([id, schoolId])
+  @@index([schoolId, isActive])
+  @@index([schoolId])
+}
+
+///////////////////////////////////////////////////////////////
+// STAFF (non-teaching)
+///////////////////////////////////////////////////////////////
+
 model Staff {
-  id            Int @id @default(autoincrement())
+  employmentType String?
+
+  employmentPeriods EmploymentPeriod[] @relation("EmploymentPeriod_staff")
+
+  documents PrivateDocument[] @relation("PrivateDocument_staff")
+
+  id Int @id @default(autoincrement())
+
   userId        Int
   schoolId      Int
   designationId Int
+
+  // Migration: pehle nullable, backfill (S-0001...), phir required
+  employeeCode  String
+  joiningDate   DateTime?
+  gender        String?
+  qualification String?
+
+  status        EmploymentStatus @default(ACTIVE)
+  leavingDate   DateTime?
+  leavingReason String?
+
+  user        User        @relation(fields: [userId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  designation Designation @relation(fields: [designationId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  payrolls Payroll[]
+
+  deletedAt DateTime? // soft delete
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId])
+  @@unique([schoolId, employeeCode])
+  @@unique([userId, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId, designationId])
+  @@index([schoolId, status])
 }
 
-model Designation {
-  id   Int    @id @default(autoincrement())
-  name String
-}
+///////////////////////////////////////////////////////////////
+// PAYROLL (teacher YA staff, exactly ek)
+///////////////////////////////////////////////////////////////
+// Sensitive: sirf SCHOOL_ADMIN / ACCOUNTANT permission se dikhao,
+// har change AuditLog me. See docs/mysql-phase2 for proposed checks.
 
 model Payroll {
-  id      Int    @id @default(autoincrement())
-  staffId Int
-  salary  Float
-  month   String
+  id Int @id @default(autoincrement())
+
+  schoolId  Int
+  staffId   Int?
+  teacherId Int?
+
+  salary     Decimal @db.Decimal(10, 2)
+  allowances Decimal @default(0) @db.Decimal(10, 2)
+  deductions Decimal @default(0) @db.Decimal(10, 2)
+  netSalary  Decimal @db.Decimal(10, 2)
+
+  month Int // 1-12
+  year  Int
+
+  status PayrollStatus @default(PENDING)
+
+  paidAt           DateTime?
+  paymentMode      String?
+  paymentReference String?
+
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  staff   Staff?   @relation(fields: [staffId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  teacher Teacher? @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([staffId, month, year])
+  @@unique([teacherId, month, year])
+  @@index([schoolId, year, month])
+  @@index([schoolId, status])
+}
+
+///////////////////////////////////////////////////////////////
+// ENUMS
+///////////////////////////////////////////////////////////////
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  RESIGNED
+  TERMINATED
+}
+
+enum PayrollStatus {
+  PENDING
+  APPROVED
+  PAID
+  CANCELLED
 }

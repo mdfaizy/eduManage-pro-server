@@ -1,0 +1,152 @@
+model EmploymentPeriod {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("EmploymentPeriod_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacherId Int?
+
+  teacher Teacher? @relation("EmploymentPeriod_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  staffId Int?
+
+  staff Staff? @relation("EmploymentPeriod_staff", fields: [staffId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  designationId   Int?
+  designationName String?
+  employmentType  String?
+  status          EmploymentStatus
+  startedAt       DateTime
+  endedAt         DateTime?
+  endStatus       EmploymentStatus?
+  endedById       Int?
+  reason          String?
+
+  designation Designation? @relation("EmploymentPeriod_designation", fields: [designationId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  endedBy User? @relation("EmploymentPeriod_endedBy", fields: [endedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, teacherId, startedAt])
+  @@index([schoolId, staffId, startedAt])
+}
+
+model GuardianChange {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("GuardianChange_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  relationship String? @db.VarChar(80)
+  isPrimary    Boolean @default(false)
+  isEmergency  Boolean @default(false)
+  authorized   Boolean @default(true)
+  isActive     Boolean @default(true)
+  studentId    Int
+  parentId     Int
+
+  link StudentParent @relation("GuardianChange_link", fields: [studentId, parentId, schoolId], references: [studentId, parentId, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, studentId, parentId, id])
+}
+
+model AdmissionDecision {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("AdmissionDecision_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  admissionId Int
+  operation   String
+  status      AdmissionStatus
+  reason      String?
+  verified    Boolean?
+
+  admission Admission @relation("AdmissionDecision_admission", fields: [admissionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, admissionId, id])
+}
+
+model EnrollmentPlacement {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("EnrollmentPlacement_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  recordId       Int
+  academicYearId Int
+  classId        Int
+  sectionId      Int?
+  rollNumber     Int
+  startedAt      DateTime
+  endedAt        DateTime?
+  reason         String?
+  endedById      Int?
+
+  record StudentAcademicRecord @relation("EnrollmentPlacement_record", fields: [recordId, schoolId, academicYearId], references: [id, schoolId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+
+  class Class @relation("EnrollmentPlacement_class", fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  section Section? @relation("EnrollmentPlacement_section", fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+
+  endedBy User? @relation("EnrollmentPlacement_endedBy", fields: [endedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, recordId, startedAt])
+  @@index([schoolId, academicYearId, classId, sectionId, startedAt], map: "ix_placement_scope")
+}
+
+model PrivateDocument {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("PrivateDocument_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacherId Int?
+
+  teacher Teacher? @relation("PrivateDocument_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  staffId Int?
+
+  staff Staff? @relation("PrivateDocument_staff", fields: [staffId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  studentId Int?
+
+  student Student? @relation("PrivateDocument_student", fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  parentId Int?
+
+  parent Parent? @relation("PrivateDocument_parent", fields: [parentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  admissionId Int?
+
+  admission Admission? @relation("PrivateDocument_admission", fields: [admissionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  category     String
+  originalName String
+  storageKey   String    @unique
+  contentType  String
+  sizeBytes    Int
+  checksum     String    @db.Char(64)
+  verified     Boolean?
+  verifiedAt   DateTime?
+  verifiedById Int?
+  deletedAt    DateTime?
+
+  verifiedBy User? @relation("PrivateDocument_verifiedBy", fields: [verifiedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, teacherId, deletedAt])
+  @@index([schoolId, staffId, deletedAt])
+  @@index([schoolId, studentId, deletedAt])
+  @@index([schoolId, parentId, deletedAt])
+  @@index([schoolId, admissionId, deletedAt])
+  @@index([schoolId, deletedAt])
+}

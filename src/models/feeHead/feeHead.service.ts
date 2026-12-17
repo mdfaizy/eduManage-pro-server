@@ -1,4 +1,4 @@
-import repo from "./feeHead.repository";
+import repo from "./feeHead.repository.js";
 import {
   CreateFeeHeadDTO,
   UpdateFeeHeadDTO

@@ -1,3 +1,4 @@
+import {schoolActor} from "../../middlewares/permission.middleware.js";
 // =====================================================
 // exam.controller.ts
 // =====================================================
@@ -22,7 +23,7 @@ export class ExamController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await ExamService
@@ -69,7 +70,7 @@ export class ExamController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await ExamService
@@ -108,7 +109,7 @@ export class ExamController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const id =
         Number(req.params.id);
@@ -151,7 +152,7 @@ export class ExamController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const id =
         Number(req.params.id);
@@ -201,7 +202,7 @@ export class ExamController {
     try {
 
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const id =
         Number(req.params.id);

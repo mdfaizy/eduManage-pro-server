@@ -1,67 +1,74 @@
+import { logFailure } from "../../utils/diagnostics.js";
 import { Request, Response } from "express";
 import service from "./paymentReceipt.service.js";
 
 class PaymentReceiptController {
-
   // =====================================================
   // CREATE RECEIPT
   // =====================================================
-
   async create(req: Request, res: Response) {
     try {
-      const schoolId = Number((req as any).user?.schoolId);
-      const receivedById = Number((req as any).user?.id);
+      const schoolId = Number(
+        (req as any).user?.schoolId
+      );
+
+      const receivedById = Number(
+        (req as any).user?.id
+      );
 
       if (!schoolId) {
-        return res.status(401).json({ success: false, message: "School ID not found" });
+        return res.status(401).json({
+          success: false,
+          message: "School ID not found",
+        });
       }
 
-      const paymentId = Number(req.body.paymentId);
-      const studentFeeId = Number(req.body.studentFeeId);
-      const studentId = Number(req.body.studentId);
-      const amount = Number(req.body.amount);
+      const paymentId = Number(
+        req.body.paymentId
+      );
 
-      if (!Number.isInteger(paymentId) || paymentId <= 0) {
-        return res.status(400).json({ success: false, message: "Valid paymentId is required" });
+      if (
+        !Number.isInteger(paymentId) ||
+        paymentId <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid paymentId is required",
+        });
       }
 
-      if (!Number.isInteger(studentFeeId) || studentFeeId <= 0) {
-        return res.status(400).json({ success: false, message: "Valid studentFeeId is required" });
-      }
-
-      if (!Number.isInteger(studentId) || studentId <= 0) {
-        return res.status(400).json({ success: false, message: "Valid studentId is required" });
-      }
-
-      if (!Number.isFinite(amount) || amount <= 0) {
-        return res.status(400).json({ success: false, message: "Amount must be greater than 0" });
+      if (!req.body.receiptNo?.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Receipt number is required",
+        });
       }
 
       const data = await service.create({
         schoolId,
         paymentId,
-        studentId,
-        studentFeeId,
-        receiptNo: req.body.receiptNo,
-        amount,
-        issuedAt: req.body.issuedAt ? new Date(req.body.issuedAt) : new Date(),
-        paymentMethod: req.body.paymentMethod,
-        transactionId: req.body.transactionId ?? null,
-        remarks: req.body.remarks ?? null,
+        receiptNo: req.body.receiptNo.trim(),
+        issuedAt: req.body.issuedAt
+          ? new Date(req.body.issuedAt)
+          : new Date(),
         receivedById,
         status: req.body.status,
       });
 
       return res.status(201).json({
         success: true,
-        message: "Payment receipt created successfully",
+        message:
+          "Payment receipt created successfully",
         data,
       });
     } catch (error: any) {
-      console.error("Create Payment Receipt Error:", error);
+      logFailure("Create Payment Receipt Error:", error);
+
       return res.status(400).json({
         success: false,
-        message: error?.message || "Failed to create payment receipt",
+        message:
+          error?.message ||
+          "Failed to create payment receipt",
       });
     }
   }
@@ -114,9 +121,9 @@ class PaymentReceiptController {
   async getByReceiptNo(req: Request, res: Response) {
     try {
       const schoolId = Number((req as any).user?.schoolId);
-      const receiptNo = req.params.receiptNo;
+      const receiptNo = String(req.params.receiptNo);
 
-      const data = await service.getByReceiptNo(receiptNo, schoolId);
+      const data = await service.getByReceiptNo(schoolId, receiptNo);
       return res.status(200).json({ success: true, data });
     } catch (error: any) {
       return res.status(404).json({
@@ -187,7 +194,7 @@ class PaymentReceiptController {
         return res.status(404).json({ success: false, message: "Receipt not found" });
       }
 
-      const studentName = receipt.studentFee?.student?.name || "Student";
+      const studentName = receipt.payment.student?.name || "Student";
 
       const html = `
 <!DOCTYPE html>
@@ -226,15 +233,15 @@ class PaymentReceiptController {
     <div class="section-title">Student Information</div>
     <table>
       <tr><td>Student</td><td>${studentName}</td></tr>
-      <tr><td>Invoice No</td><td>${receipt.studentFee?.invoiceNo ?? "-"}</td></tr>
+      <tr><td>Invoice No</td><td>${receipt.payment.studentFee?.invoiceNo ?? "-"}</td></tr>
       <tr><td>Payment Date</td><td>${receipt.issuedAt ? new Date(receipt.issuedAt).toLocaleString() : "-"}</td></tr>
     </table>
   </div>
   <div class="section">
     <div class="section-title">Payment Information</div>
     <table>
-      <tr><td>Payment Method</td><td>${receipt.paymentMethod ?? "-"}</td></tr>
-      <tr><td>Transaction ID</td><td>${receipt.transactionId ?? "-"}</td></tr>
+      <tr><td>Payment Method</td><td>${receipt.payment.paymentMethod ?? "-"}</td></tr>
+      <tr><td>Transaction ID</td><td>${receipt.payment.transactionId ?? "-"}</td></tr>
       <tr><td>Status</td><td>${receipt.status ?? "-"}</td></tr>
       <tr><td>Received By</td><td>${receipt.receivedBy?.name ?? "-"}</td></tr>
     </table>
@@ -243,7 +250,7 @@ class PaymentReceiptController {
     <table>
       <tr>
         <td>Amount Paid</td>
-        <td class="amount">₹${Number(receipt.amount).toFixed(2)}</td>
+        <td class="amount">₹${Number(receipt.payment.amount).toFixed(2)}</td>
       </tr>
     </table>
   </div>
@@ -259,7 +266,7 @@ class PaymentReceiptController {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.status(200).send(html);
     } catch (error: any) {
-      console.error("Download Receipt Error:", error);
+      logFailure("Download Receipt Error:", error);
       return res.status(500).json({
         success: false,
         message: error?.message || "Failed to generate receipt",

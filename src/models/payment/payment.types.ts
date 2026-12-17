@@ -1,7 +1,7 @@
 import {
   PaymentMethod,
   PaymentTransactionStatus,
-} from "@prisma/client";
+} from "../../generated/prisma/index.js";
 
 // =====================================================
 // CREATE PAYMENT

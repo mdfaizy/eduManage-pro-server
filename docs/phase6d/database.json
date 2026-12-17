@@ -1,0 +1,439 @@
+[
+  [
+    {
+      "name": "academicyear"
+    },
+    {
+      "name": "admission"
+    },
+    {
+      "name": "admissiondecision"
+    },
+    {
+      "name": "assignmentinterval"
+    },
+    {
+      "name": "attendancepolicy"
+    },
+    {
+      "name": "auditlog"
+    },
+    {
+      "name": "bookpackage"
+    },
+    {
+      "name": "class"
+    },
+    {
+      "name": "classteacher"
+    },
+    {
+      "name": "day"
+    },
+    {
+      "name": "designation"
+    },
+    {
+      "name": "employeeattendance"
+    },
+    {
+      "name": "employmentperiod"
+    },
+    {
+      "name": "enrollmentplacement"
+    },
+    {
+      "name": "exam"
+    },
+    {
+      "name": "exammark"
+    },
+    {
+      "name": "examsubject"
+    },
+    {
+      "name": "feehead"
+    },
+    {
+      "name": "feerefund"
+    },
+    {
+      "name": "feestructure"
+    },
+    {
+      "name": "feestructureitem"
+    },
+    {
+      "name": "grade"
+    },
+    {
+      "name": "guardianchange"
+    },
+    {
+      "name": "latefeewaiver"
+    },
+    {
+      "name": "parent"
+    },
+    {
+      "name": "payment"
+    },
+    {
+      "name": "paymentreceipt"
+    },
+    {
+      "name": "payroll"
+    },
+    {
+      "name": "period"
+    },
+    {
+      "name": "permission"
+    },
+    {
+      "name": "plan"
+    },
+    {
+      "name": "privatedocument"
+    },
+    {
+      "name": "refund"
+    },
+    {
+      "name": "report"
+    },
+    {
+      "name": "role"
+    },
+    {
+      "name": "rolepermission"
+    },
+    {
+      "name": "scholarship"
+    },
+    {
+      "name": "school"
+    },
+    {
+      "name": "schoolholiday"
+    },
+    {
+      "name": "schoolrequest"
+    },
+    {
+      "name": "schoolsubscription"
+    },
+    {
+      "name": "schooltiming"
+    },
+    {
+      "name": "section"
+    },
+    {
+      "name": "staff"
+    },
+    {
+      "name": "student"
+    },
+    {
+      "name": "studentacademicrecord"
+    },
+    {
+      "name": "studentattendancerecord"
+    },
+    {
+      "name": "studentattendancesession"
+    },
+    {
+      "name": "studentdiscount"
+    },
+    {
+      "name": "studentfee"
+    },
+    {
+      "name": "studentfeeitem"
+    },
+    {
+      "name": "studentparent"
+    },
+    {
+      "name": "studentscholarship"
+    },
+    {
+      "name": "subject"
+    },
+    {
+      "name": "subjectoffering"
+    },
+    {
+      "name": "subscriptionchange"
+    },
+    {
+      "name": "syllabus"
+    },
+    {
+      "name": "syllabusedition"
+    },
+    {
+      "name": "syllabusprogress"
+    },
+    {
+      "name": "teacher"
+    },
+    {
+      "name": "teachersubject"
+    },
+    {
+      "name": "timetable"
+    },
+    {
+      "name": "timetableversion"
+    },
+    {
+      "name": "token"
+    },
+    {
+      "name": "transaction"
+    },
+    {
+      "name": "transportroute"
+    },
+    {
+      "name": "user"
+    },
+    {
+      "name": "userpermission"
+    },
+    {
+      "name": "userrole"
+    }
+  ],
+  [
+    {
+      "name": "ck_AcademicYear",
+      "ruleText": "((`endDate` is null) or (`startDate` is null) or (`endDate` > `startDate`))"
+    },
+    {
+      "name": "ck_Admission",
+      "ruleText": "((`previousPercentage` is null) or (`previousPercentage` between 0 and 100))"
+    },
+    {
+      "name": "ck_AttendancePolicy",
+      "ruleText": "((`lateWeight` between 0 and 1) and (`halfDayWeight` between 0 and 1) and (`minAttendancePercent` between 0 and 100) and (`teacherEditWindowDays` >= 0) and (`latesPerAbsent` >= 0))"
+    },
+    {
+      "name": "ck_BookPackage",
+      "ruleText": "(`amount` >= 0)"
+    },
+    {
+      "name": "ck_Class",
+      "ruleText": "((`maxStudents` is null) or (`maxStudents` > 0))"
+    },
+    {
+      "name": "ck_class_order",
+      "ruleText": "(((`displayOrder` is null) or (`displayOrder` >= 0)) and ((`archivedAt` is null) or ((0 <> `isDeleted`) and (0 = `isActive`))))"
+    },
+    {
+      "name": "ck_closed_enrollment",
+      "ruleText": "((`closedAt` is null) or (0 = `isCurrent`))"
+    },
+    {
+      "name": "ck_Day",
+      "ruleText": "(`maxPeriods` > 0)"
+    },
+    {
+      "name": "ck_designation_archive",
+      "ruleText": "((`archivedAt` is null) or (0 = `isActive`))"
+    },
+    {
+      "name": "ck_document_owner",
+      "ruleText": "((((((`teacherId` is not null) + (`staffId` is not null)) + (`parentId` is not null)) + (`studentId` is not null)) + (`admissionId` is not null)) = 1)"
+    },
+    {
+      "name": "ck_document_review",
+      "ruleText": "(((`verifiedAt` is null) = (`verifiedById` is null)) and ((`verified` is null) = (`verifiedAt` is null)))"
+    },
+    {
+      "name": "ck_document_size",
+      "ruleText": "((`sizeBytes` > 0) and (`actorId` is not null))"
+    },
+    {
+      "name": "ck_edition",
+      "ruleText": "((`version` > 0) and ((`publishedAt` is null) = (`publishedById` is null)) and ((`status` = _utf8mb4\\'ARCHIVED\\') = (`archivedAt` is not null)) and ((`status` <> _utf8mb4\\'PUBLISHED\\') or (`publishedAt` is not null)) and ((`status` <> _utf8mb4\\'DRAFT\\') or (`publishedAt` is null)))"
+    },
+    {
+      "name": "ck_EmployeeAttendance",
+      "ruleText": "((`checkOutTime` is null) or ((`checkInTime` is not null) and (`checkOutTime` >= `checkInTime`)))"
+    },
+    {
+      "name": "ck_employment_dates",
+      "ruleText": "((`status` in (_utf8mb4\\'ACTIVE\\',_utf8mb4\\'ON_LEAVE\\')) and ((`endedAt` is null) or (`endedAt` > `startedAt`)) and ((`endedAt` is null) = (`endStatus` is null)))"
+    },
+    {
+      "name": "ck_employment_owner",
+      "ruleText": "((`teacherId` is null) <> (`staffId` is null))"
+    },
+    {
+      "name": "ck_Exam",
+      "ruleText": "(`endDate` >= `startDate`)"
+    },
+    {
+      "name": "ck_ExamMark",
+      "ruleText": "(`obtainedMarks` >= 0)"
+    },
+    {
+      "name": "ck_ExamSubject",
+      "ruleText": "((`totalMarks` > 0) and (`passingMarks` between 0 and `totalMarks`))"
+    },
+    {
+      "name": "ck_FeeRefund",
+      "ruleText": "(`amount` > 0)"
+    },
+    {
+      "name": "ck_FeeStructure",
+      "ruleText": "((`monthlyFee` >= 0) and (`yearlyFee` >= 0) and (`oneTimeFee` >= 0) and (`dueDay` between 1 and 31))"
+    },
+    {
+      "name": "ck_FeeStructureItem",
+      "ruleText": "(`amount` >= 0)"
+    },
+    {
+      "name": "ck_interval",
+      "ruleText": "((`endedAt` is null) or (`endedAt` >= `startedAt`))"
+    },
+    {
+      "name": "ck_LateFeeWaiver",
+      "ruleText": "(`amount` > 0)"
+    },
+    {
+      "name": "ck_link_access",
+      "ruleText": "((0 <> `isActive`) or ((0 = `authorized`) and (0 = `isPrimary`) and (0 = `isEmergency`)))"
+    },
+    {
+      "name": "ck_Payment",
+      "ruleText": "(`amount` > 0)"
+    },
+    {
+      "name": "ck_Payroll",
+      "ruleText": "(((`staffId` is null) <> (`teacherId` is null)) and (`month` between 1 and 12) and (`year` between 1900 and 9999) and (`salary` >= 0) and (`allowances` >= 0) and (`deductions` >= 0) and (`netSalary` >= 0) and (`netSalary` = ((`salary` + `allowances`) - `deductions`)) and ((`status` <> _utf8mb4\\'PAID\\') or (`paidAt` is not null)))"
+    },
+    {
+      "name": "ck_period_range",
+      "ruleText": "((`periodNumber` > 0) and regexp_like(`startTime`,_utf8mb4\\'^([01][0-9]|2[0-3]):[0-5][0-9]$\\') and regexp_like(`endTime`,_utf8mb4\\'^([01][0-9]|2[0-3]):[0-5][0-9]$\\') and (`startTime` < `endTime`))"
+    },
+    {
+      "name": "ck_placement_dates",
+      "ruleText": "((`rollNumber` > 0) and ((`endedAt` is null) or (`endedAt` > `startedAt`)))"
+    },
+    {
+      "name": "ck_Plan",
+      "ruleText": "((`price` >= 0) and (`trialDays` between 0 and 365) and ((`duration` is null) or (`duration` > 0)))"
+    },
+    {
+      "name": "ck_progress",
+      "ruleText": "(`percent` between 0 and 100)"
+    },
+    {
+      "name": "ck_Refund",
+      "ruleText": "(`amount` > 0)"
+    },
+    {
+      "name": "ck_revision",
+      "ruleText": "((`version` > 0) and (json_type(`snapshot`) = _utf8mb4\\'ARRAY\\') and (json_length(`snapshot`) > 0) and ((`archivedAt` is null) or (`archivedAt` >= `publishedAt`)))"
+    },
+    {
+      "name": "ck_Scholarship",
+      "ruleText": "((`amount` >= 0) and ((`type` <> _utf8mb4\\'PERCENTAGE\\') or (`amount` <= 100)))"
+    },
+    {
+      "name": "ck_School",
+      "ruleText": "(char_length(trim(`code`)) > 0)"
+    },
+    {
+      "name": "ck_SchoolHoliday",
+      "ruleText": "(`endDate` >= `startDate`)"
+    },
+    {
+      "name": "ck_SchoolSubscription",
+      "ruleText": "((`endDate` > `startDate`) and (`priceAtPurchase` >= 0))"
+    },
+    {
+      "name": "ck_Section",
+      "ruleText": "((`capacity` is null) or (`capacity` > 0))"
+    },
+    {
+      "name": "ck_section_order",
+      "ruleText": "(((`displayOrder` is null) or (`displayOrder` >= 0)) and ((`archivedAt` is null) or (0 = `isActive`)))"
+    },
+    {
+      "name": "ck_Staff",
+      "ruleText": "((`leavingDate` is null) or (`joiningDate` is null) or (`leavingDate` >= `joiningDate`))"
+    },
+    {
+      "name": "ck_StudentDiscount",
+      "ruleText": "((`amount` >= 0) and ((`type` <> _utf8mb4\\'PERCENTAGE\\') or (`amount` <= 100)) and ((`startMonth` is null) or (`startMonth` between 1 and 12)) and ((`endMonth` is null) or (`endMonth` between 1 and 12)))"
+    },
+    {
+      "name": "ck_StudentFee",
+      "ruleText": "((`totalAmount` >= 0) and (`paidAmount` >= 0) and (`dueAmount` >= 0) and (`lateFee` >= 0) and (`lateFeeWaived` >= 0) and (`discount` >= 0) and ((`month` is null) or (`month` between 1 and 12)))"
+    },
+    {
+      "name": "ck_StudentFeeItem",
+      "ruleText": "(`amount` >= 0)"
+    },
+    {
+      "name": "ck_SubscriptionChange",
+      "ruleText": "((`oldPlanPrice` >= 0) and (`newPlanPrice` >= 0) and (`payableAmount` >= 0) and (`creditAmount` >= 0))"
+    },
+    {
+      "name": "ck_Teacher",
+      "ruleText": "((`leavingDate` is null) or (`joiningDate` is null) or (`leavingDate` >= `joiningDate`))"
+    },
+    {
+      "name": "ck_time_window",
+      "ruleText": "(((`openingTime` is null) and (`closingTime` is null) and (`timezone` is null)) or ((`openingTime` is not null) and (`closingTime` is not null) and (`timezone` is not null) and regexp_like(`openingTime`,_utf8mb4\\'^([01][0-9]|2[0-3]):[0-5][0-9]$\\') and regexp_like(`closingTime`,_utf8mb4\\'^([01][0-9]|2[0-3]):[0-5][0-9]$\\') and (`openingTime` < `closingTime`)))"
+    },
+    {
+      "name": "ck_transaction",
+      "ruleText": "((`amount` >= 0) and (char_length(trim(`reference`)) > 0))"
+    },
+    {
+      "name": "ck_TransportRoute",
+      "ruleText": "(`amount` >= 0)"
+    },
+    {
+      "name": "ck_User",
+      "ruleText": "(((nullif(trim(`email`),_utf8mb4\\'\\') is not null) or (nullif(trim(`mobile`),_utf8mb4\\'\\') is not null)) and (`failedLoginAttempts` >= 0))"
+    },
+    {
+      "name": "ck_year_state",
+      "ruleText": "((`lifecycle` is null) or ((`startDate` is not null) and (`endDate` is not null) and ((`isActive` = 0) or (`lifecycle` = _utf8mb4\\'ACTIVE\\')) and ((`lifecycle` <> _utf8mb4\\'ACTIVE\\') or (`activatedAt` is not null)) and ((`lifecycle` <> _utf8mb4\\'DRAFT\\') or (`activatedAt` is null)) and ((`lifecycle` in (_utf8mb4\\'CLOSED\\',_utf8mb4\\'ARCHIVED\\')) = (`closedAt` is not null)) and ((`lifecycle` = _utf8mb4\\'ARCHIVED\\') = (`archivedAt` is not null)) and ((`closedAt` is null) or (`activatedAt` is null) or (`closedAt` >= `activatedAt`)) and ((`archivedAt` is null) or (`archivedAt` >= `closedAt`))))"
+    }
+  ],
+  [
+    {
+      "name": "guard_role_INSERT",
+      "timing": "BEFORE",
+      "eventType": "INSERT",
+      "ownerTable": "userrole"
+    },
+    {
+      "name": "guard_role_UPDATE",
+      "timing": "BEFORE",
+      "eventType": "UPDATE",
+      "ownerTable": "userrole"
+    },
+    {
+      "name": "immutable_Role_school",
+      "timing": "BEFORE",
+      "eventType": "UPDATE",
+      "ownerTable": "role"
+    },
+    {
+      "name": "immutable_User_school",
+      "timing": "BEFORE",
+      "eventType": "UPDATE",
+      "ownerTable": "user"
+    }
+  ]
+]

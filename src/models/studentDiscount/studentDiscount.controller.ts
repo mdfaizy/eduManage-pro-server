@@ -1,3 +1,5 @@
+import { logFailure } from "../../utils/diagnostics.js";
+import {schoolActor} from "../../middlewares/permission.middleware.js";
 import {
   Request,
   Response,
@@ -16,7 +18,7 @@ class StudentDiscountController {
   ) {
     try {
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await service.create({
@@ -31,10 +33,7 @@ class StudentDiscountController {
         data,
       });
     } catch (e: any) {
-      console.error(
-        "Create Student Discount Error:",
-        e
-      );
+      logFailure("Create Student Discount Error:", e);
 
       return res.status(400).json({
         success: false,
@@ -99,10 +98,7 @@ async getApplicableFee(
     });
 
   } catch (e: any) {
-    console.error(
-      "Get Applicable Fee Error:",
-      e
-    );
+    logFailure("Get Applicable Fee Error:", e);
 
     return res.status(400).json({
       success: false,
@@ -122,7 +118,7 @@ async getApplicableFee(
   ) {
     try {
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const data =
         await service.getAll(
@@ -134,10 +130,7 @@ async getApplicableFee(
         data,
       });
     } catch (e: any) {
-      console.error(
-        "Get Student Discounts Error:",
-        e
-      );
+      logFailure("Get Student Discounts Error:", e);
 
       return res.status(500).json({
         success: false,
@@ -158,7 +151,7 @@ async getApplicableFee(
   ) {
     try {
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const id =
         Number(req.params.id);
@@ -185,10 +178,7 @@ async getApplicableFee(
         data,
       });
     } catch (e: any) {
-      console.error(
-        "Get Student Discount Error:",
-        e
-      );
+      logFailure("Get Student Discount Error:", e);
 
       return res.status(404).json({
         success: false,
@@ -209,7 +199,7 @@ async getApplicableFee(
   ) {
     try {
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const id =
         Number(req.params.id);
@@ -239,10 +229,7 @@ async getApplicableFee(
         data,
       });
     } catch (e: any) {
-      console.error(
-        "Update Student Discount Error:",
-        e
-      );
+      logFailure("Update Student Discount Error:", e);
 
       return res.status(400).json({
         success: false,
@@ -263,7 +250,7 @@ async getApplicableFee(
   ) {
     try {
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const id =
         Number(req.params.id);
@@ -290,10 +277,7 @@ async getApplicableFee(
           "Student discount deleted successfully.",
       });
     } catch (e: any) {
-      console.error(
-        "Delete Student Discount Error:",
-        e
-      );
+      logFailure("Delete Student Discount Error:", e);
 
       return res.status(400).json({
         success: false,
@@ -314,7 +298,7 @@ async getApplicableFee(
   ) {
     try {
       const schoolId =
-        (req as any).user.schoolId;
+        schoolActor(res).schoolId;
 
       const id =
         Number(req.params.id);
@@ -355,10 +339,7 @@ async getApplicableFee(
         data,
       });
     } catch (e: any) {
-      console.error(
-        "Toggle Student Discount Error:",
-        e
-      );
+      logFailure("Toggle Student Discount Error:", e);
 
       return res.status(400).json({
         success: false,
@@ -376,7 +357,7 @@ async getApplicableFee(
 ) {
   try {
     const schoolId = Number(
-      (req as any).user.schoolId
+      schoolActor(res).schoolId
     );
 
     const studentId = Number(
@@ -402,10 +383,7 @@ async getApplicableFee(
     });
 
   } catch (error: any) {
-    console.error(
-      "Get Student Discount Error:",
-      error
-    );
+    logFailure("Get Student Discount Error:", error);
 
     return res.status(500).json({
       success: false,
@@ -469,10 +447,7 @@ async bulkUpdate(
       data,
     });
   } catch (error: any) {
-    console.error(
-      "Bulk Student Discount Error:",
-      error
-    );
+    logFailure("Bulk Student Discount Error:", error);
 
     return res.status(400).json({
       success: false,

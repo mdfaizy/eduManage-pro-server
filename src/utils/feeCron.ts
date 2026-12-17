@@ -1,3 +1,4 @@
+import { logFailure } from "./diagnostics.js";
 import cron from "node-cron";
 
 import prisma
@@ -8,6 +9,7 @@ cron.schedule(
   "0 1 1-5 * *",
 
   async () => {
+    try {
 
     console.log(
       "Running fee generation cron..."
@@ -53,6 +55,7 @@ cron.schedule(
               classId:
                 item.classId,
 
+              academicYearId: item.academicYearId,
               isActive: true,
             },
 
@@ -113,12 +116,12 @@ cron.schedule(
               currentYear,
 
             totalAmount:
-              feeStructure.totalFee,
+              feeStructure.monthlyFee,
 
             paidAmount: 0,
 
             dueAmount:
-              feeStructure.totalFee,
+              feeStructure.monthlyFee,
 
             status:
               "PENDING",
@@ -136,5 +139,9 @@ cron.schedule(
     console.log(
       "Fee generation completed"
     );
+    } catch (error) {
+      logFailure("Fee generation failed", error);
+      throw new Error("Fee generation failed");
+    }
   }
 );

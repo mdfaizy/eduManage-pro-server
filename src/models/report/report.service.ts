@@ -1,7 +1,7 @@
 // services/report.service.ts
 
-import { ReportRepository } from "./report.repository";
-import { FeeReportFilters, FeeReportData } from "./report.types";
+import { ReportRepository } from "./report.repository.js";
+import { FeeReportFilters, FeeReportData } from "./report.types.js";
 import * as XLSX from 'xlsx';
 import { format } from 'date-fns';
 

@@ -1,510 +1,118 @@
-// import prisma from "../../config/prisma.js";
-
-// export class StudentAcademicRecordRepository {
-
-//   // =====================================================
-//   // CREATE
-//   // =====================================================
-
-//   async create(tx: any, data: any) {
-
-//     return tx.studentAcademicRecord.create({
-//       data,
-//     });
-//   }
-
-//   // =====================================================
-//   // CURRENT RECORD
-//   // =====================================================
-
-//   async getCurrentRecord(
-//     studentId: number
-//   ) {
-
-//     return prisma.studentAcademicRecord.findFirst({
-
-//       where: {
-
-//         studentId,
-
-//         isCurrent: true,
-//       },
-
-//       include: {
-
-//         class: true,
-
-//         section: true,
-
-//         academicYear: true,
-//       },
-//     });
-//   }
-
-//   // =====================================================
-//   // HISTORY
-//   // =====================================================
-
-//   async getHistory(
-//     studentId: number
-//   ) {
-
-//     return prisma.studentAcademicRecord.findMany({
-
-//       where: {
-//         studentId,
-//       },
-
-//       include: {
-
-//         class: true,
-
-//         section: true,
-
-//         academicYear: true,
-//       },
-
-//       orderBy: {
-//         createdAt: "desc",
-//       },
-//     });
-//   }
-
-//   // =====================================================
-//   // DISABLE CURRENT
-//   // =====================================================
-
-//   async disableCurrent(
-//     tx: any,
-//     id: number
-//   ) {
-
-//     return tx.studentAcademicRecord.update({
-
-//       where: { id },
-
-//       data: {
-
-//         isCurrent: false,
-
-//         status: "PROMOTED",
-//       },
-//     });
-//   }
-
-//   // =====================================================
-// // COMPLETE
-// // =====================================================
-
-// async completeStudent(
-//   recordId: number,
-//   schoolId: number
-// ) {
-
-//   return prisma
-//     .studentAcademicRecord
-//     .update({
-
-//       where: {
-//         id: recordId,
-//         schoolId,
-//       },
-
-//       data: {
-
-//         status:
-//           "COMPLETED",
-
-//         isCurrent:
-//           false,
-//       },
-//     });
-// }
-
-// // =====================================================
-// // DROP
-// // =====================================================
-
-// async dropStudent(
-//   recordId: number,
-//   schoolId: number
-// ) {
-
-//   return prisma
-//     .studentAcademicRecord
-//     .update({
-
-//       where: {
-//         id: recordId,
-//         schoolId,
-//       },
-
-//       data: {
-
-//         status:
-//           "DROPPED",
-
-//         isCurrent:
-//           false,
-//       },
-//     });
-// }
-
-// // =====================================================
-// // TRANSFER
-// // =====================================================
-
-// async transferStudent(
-//   recordId: number,
-//   schoolId: number
-// ) {
-
-//   return prisma
-//     .studentAcademicRecord
-//     .update({
-
-//       where: {
-//         id: recordId,
-//         schoolId,
-//       },
-
-//       data: {
-
-//         status:
-//           "TRANSFERRED",
-
-//         isCurrent:
-//           false,
-//       },
-//     });
-// }
-// }
-
-// export default new StudentAcademicRecordRepository();
-
-
-import prisma
-from "../../config/prisma.js";
-
-export class StudentAcademicRecordRepository {
-
-  // =====================================================
-  // CREATE
-  // =====================================================
-
-  async create(
-    tx: any,
-    data: any
-  ) {
-
-    return tx
-      .studentAcademicRecord
-      .create({
-        data,
-      });
-  }
-
-  // =====================================================
-  // CURRENT RECORD
-  // =====================================================
-
-  async getCurrentRecord(
-    studentId: number
-  ) {
-
-    return prisma
-      .studentAcademicRecord
-      .findFirst({
-
-        where: {
-
-          studentId,
-
-          isCurrent: true,
-        },
-
-        include: {
-
-          class: true,
-
-          section: true,
-
-          academicYear: true,
-        },
-      });
-  }
-
-  // =====================================================
-  // HISTORY
-  // =====================================================
-
-  async getHistory(
-    studentId: number
-  ) {
-
-    return prisma
-      .studentAcademicRecord
-      .findMany({
-
-        where: {
-          studentId,
-        },
-
-        include: {
-
-          class: true,
-
-          section: true,
-
-          academicYear: true,
-        },
-
-        orderBy: {
-          createdAt: "desc",
-        },
-      });
-  }
-
-  // =====================================================
-  // DISABLE CURRENT
-  // =====================================================
-
-  async disableCurrent(
-    tx: any,
-    id: number
-  ) {
-
-    return tx
-      .studentAcademicRecord
-      .update({
-
-        where: { id },
-
-        data: {
-
-          isCurrent: false,
-
-          status: "PROMOTED",
-        },
-      });
-  }
-
-  // =====================================================
-  // GENERATE ROLL COUNT
-  // =====================================================
-
-  async countCurrentStudents(
-
-    schoolId: number,
-
-    academicYearId: number,
-
-    classId: number,
-
-    sectionId?: number
-  ) {
-
-    return prisma
-      .studentAcademicRecord
-      .count({
-
-        where: {
-
-          schoolId,
-
-          academicYearId,
-
-          classId,
-
-          sectionId,
-
-          isCurrent: true,
-        },
-      });
-  }
-
-  // =====================================================
-  // GET PROMOTION STUDENTS
-  // =====================================================
-
-  async getPromotionStudents(
-
-    academicYearId: number,
-
-    classId: number,
-
-    sectionId: number | undefined,
-
-    schoolId: number
-  ) {
-
-    return prisma
-      .studentAcademicRecord
-      .findMany({
-
-        where: {
-
-          academicYearId,
-
-          classId,
-
-          ...(sectionId
-            ? { sectionId }
-            : {}),
-
-          isCurrent: true,
-
-          student: {
-            schoolId,
-          },
-        },
-
-        include: {
-
-          student: true,
-
-          class: true,
-
-          section: true,
-
-          academicYear: true,
-        },
-
-        orderBy: {
-
-          rollNumber: "asc",
-        },
-      });
-  }
-
-  // =====================================================
-  // GET ALL RECORDS
-  // =====================================================
-
-  async getAllRecords(
-    schoolId: number
-  ) {
-
-    return prisma
-      .studentAcademicRecord
-      .findMany({
-
-        where: {
-          schoolId,
-        },
-
-        include: {
-
-          student: true,
-
-          class: true,
-
-          section: true,
-
-          academicYear: true,
-
-          promotedFrom: {
-
-            include: {
-
-              class: true,
-
-              section: true,
-
-              academicYear: true,
-            },
-          },
-        },
-
-        orderBy: {
-          createdAt: "desc",
-        },
-      });
-  }
-
-  // =====================================================
-  // COMPLETE
-  // =====================================================
-
-  async completeStudent(
-    recordId: number,
-    schoolId: number
-  ) {
-
-    return prisma.studentAcademicRecord.update({
-        where: {
-          id: recordId,
-          schoolId,
-        },
-        data: {
-          status:"COMPLETED",
-          isCurrent: false,
-        },
-      });
-  }
-
-  // =====================================================
-  // DROP
-  // =====================================================
-
-  async dropStudent(
-    recordId: number,
-    schoolId: number
-  ) {
-
-    return prisma
-      .studentAcademicRecord
-      .update({
-
-        where: {
-
-          id: recordId,
-
-          schoolId,
-        },
-
-        data: {
-
-          status:
-            "DROPPED",
-
-          isCurrent:
-            false,
-        },
-      });
-  }
-
-  // =====================================================
-  // TRANSFER
-  // =====================================================
-
-  async transferStudent(
-    recordId: number,
-    schoolId: number
-  ) {
-
-    return prisma
-      .studentAcademicRecord
-      .update({
-
-        where: {
-
-          id: recordId,
-
-          schoolId,
-        },
-
-        data: {
-
-          status:
-            "TRANSFERRED",
-
-          isCurrent:
-            false,
-        },
-      });
-  }
+import * as a from "../people/core.js";
+
+import { visible } from "../student/student.repository.js";
+export const filters = a.paging.extend({
+  studentId: a.param.optional(),
+  classId: a.param.optional(),
+  sectionId: a.param.optional(),
+  academicYearId: a.param.optional(),
+});
+export async function rows(c: a.Reader, query: unknown, id?: number, current = false) {
+  const { studentId, classId, sectionId, academicYearId, ...q } = filters.parse(query);
+  const { schoolId, tx } = c;
+  const teacher = a.teacher(c);
+  const duty = {
+    schoolId,
+    teacher: { ...a.employed(schoolId), userId: c.userId },
+    yearRecord: { isActive: true },
+  };
+  const label = { select: { id: true, name: true } };
+  return tx.studentAcademicRecord.findMany({
+    where: {
+      schoolId,
+      studentId: id ?? studentId,
+      classId,
+      sectionId,
+      academicYearId,
+      isCurrent: current || teacher ? true : undefined,
+      student: { schoolId, isDeleted: false, ...visible(c) },
+      ...(teacher
+        ? {
+            academicYear: { isActive: true },
+            section: { OR: [{ classTeachers: { some: duty } }, { teacherSubjects: { some: duty } }] },
+          }
+        : {}),
+    },
+    select: {
+      id: true,
+      studentId: true,
+      academicYearId: true,
+      classId: true,
+      sectionId: true,
+      placements: { where: { endedAt: null }, select: { id: true, startedAt: true } },
+      closedAt: true,
+      student: label,
+      class: label,
+      section: label,
+      academicYear: label,
+      rollNumber: true,
+      admissionNo: true,
+      isCurrent: true,
+      status: true,
+      createdAt: true,
+    },
+    orderBy: { id: q.direction },
+    ...a.page(q),
+  });
 }
-
-export default
-new StudentAcademicRecordRepository();
+export async function offerings(c: a.Reader, id: number, query: unknown) {
+  const { at, placementId } = a.z
+    .object({ at: effective, placementId: a.param.optional() })
+    .strict()
+    .parse(query);
+  await a.feature(c, "syllabus");
+  const record = a.requireRow(
+    await c.tx.studentAcademicRecord.findFirst({
+      where: {
+        schoolId: c.schoolId,
+        id,
+        student: { ...visible(c), schoolId: c.schoolId, isDeleted: false },
+      },
+    }),
+  );
+  const placement =
+    at || placementId
+      ? a.requireRow(
+          await c.tx.enrollmentPlacement.findFirst({
+            where: { recordId: id, schoolId: c.schoolId, id: placementId, ...during(at) },
+          }),
+        )
+      : null;
+  return c.tx.subjectOffering.findMany({
+    where: {
+      schoolId: c.schoolId,
+      academicYearId: record.academicYearId,
+      classId: placement?.classId ?? record.classId,
+      optional: false,
+    },
+    select: { id: true, subjectId: true, subject: { select: { name: true, code: true } } },
+  });
+}
+import { effective } from "../people/placements.js";
+function during(at?: Date) {
+  return at ? { startedAt: { lte: at }, OR: [{ endedAt: null }, { endedAt: { gt: at } }] } : {};
+}
+export function placements(c: a.Reader, recordId: number, query: unknown) {
+  const { at, ...q } = a.paging.extend({ at: effective }).parse(query);
+  return c.tx.enrollmentPlacement.findMany({
+    where: {
+      schoolId: c.schoolId,
+      recordId,
+      ...during(at),
+      record: { student: { ...visible(c), schoolId: c.schoolId, isDeleted: false } },
+    },
+    select: {
+      id: true,
+      recordId: true,
+      academicYearId: true,
+      classId: true,
+      sectionId: true,
+      rollNumber: true,
+      startedAt: true,
+      endedAt: true,
+      ...(a.family(c) ? {} : { actorId: true, endedById: true, reason: true }),
+    },
+    orderBy: { startedAt: q.direction },
+    ...a.page(q),
+  });
+}

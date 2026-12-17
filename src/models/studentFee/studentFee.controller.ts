@@ -4,7 +4,7 @@ import {
 } from "express";
 
 import service
-  from "./studentFee.service";
+  from "./studentFee.service.js";
 class StudentFeeController {
   // =====================================
   // GENERATE FEE

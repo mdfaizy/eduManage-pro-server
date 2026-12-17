@@ -11,25 +11,37 @@ model StudentAttendanceSession {
 
   schoolId Int
 
+  // Nullable so that sessions created before this field existed stay valid.
+  // New sessions always get the academic year resolved at marking time.
+  academicYearId Int?
+
   classId Int
 
   sectionId Int?
 
   markedById Int
 
+  // Last user who edited this session's records (audit, no FK on purpose)
+  updatedById Int?
+
   attendanceDate DateTime @db.Date
+
+  // Locked sessions can only be edited by SCHOOL_ADMIN / SUPER_ADMIN
+  isLocked Boolean @default(false)
 
   /////////////////////////////////////////////////////////////
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation("SchoolStudentAttendanceSessions", fields: [schoolId], references: [id])
+  school School @relation("SchoolStudentAttendanceSessions", fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  academicYear AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  section Section? @relation(fields: [sectionId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  markedBy User @relation(fields: [markedById], references: [id])
+  section Section? @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+
+  markedBy User @relation(fields: [markedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   records StudentAttendanceRecord[]
 
@@ -41,8 +53,13 @@ model StudentAttendanceSession {
 
   /////////////////////////////////////////////////////////////
 
+  updatedBy User? @relation("updatedSessions", fields: [updatedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([schoolId, classId, sectionId, attendanceDate])
+  @@unique([id, schoolId])
   @@index([schoolId, attendanceDate])
+  @@index([schoolId, academicYearId, attendanceDate])
+  @@index([classId, sectionId, attendanceDate])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -64,9 +81,9 @@ model StudentAttendanceRecord {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  session StudentAttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session StudentAttendanceSession @relation(fields: [sessionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
   /////////////////////////////////////////////////////////////
 
   createdAt DateTime @default(now())
@@ -75,8 +92,101 @@ model StudentAttendanceRecord {
 
   /////////////////////////////////////////////////////////////
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([sessionId, studentId])
   @@index([studentId])
+  @@index([sessionId, status])
+}
+
+///////////////////////////////////////////////////////////////
+// SCHOOL HOLIDAYS (non-working days, per school)
+///////////////////////////////////////////////////////////////
+
+model SchoolHoliday {
+  id Int @id @default(autoincrement())
+
+  schoolId Int
+
+  academicYearId Int?
+
+  title String
+
+  description String?
+
+  type HolidayType @default(HOLIDAY)
+
+  // Inclusive date range; single-day holidays use startDate == endDate
+  startDate DateTime @db.Date
+
+  endDate DateTime @db.Date
+
+  createdById Int?
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  academicYear AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  createdBy User? @relation("createdHolidays", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, startDate, endDate])
+  @@index([schoolId, academicYearId])
+}
+
+enum HolidayType {
+  HOLIDAY
+  VACATION
+  EXAM_BREAK
+  OTHER
+}
+
+///////////////////////////////////////////////////////////////
+// ATTENDANCE POLICY (one per school)
+///////////////////////////////////////////////////////////////
+
+model AttendancePolicy {
+  id Int @id @default(autoincrement())
+
+  schoolId Int @unique
+
+  // Comma separated JS weekday numbers (0 = Sunday ... 6 = Saturday)
+  weeklyOffDays String @default("0")
+
+  // Attendance credit for a LATE mark (1 = full day, 0.5 = half day)
+  lateWeight Float @default(1)
+
+  // Every N late marks deduct one attendance day (0 = disabled)
+  latesPerAbsent Int @default(0)
+
+  // Attendance credit for a HALF_DAY mark
+  halfDayWeight Float @default(0.5)
+
+  // How approved leave affects the percentage
+  leaveTreatment LeaveTreatment @default(EXCLUDE_FROM_WORKING_DAYS)
+
+  // Threshold used to flag low attendance
+  minAttendancePercent Float @default(75)
+
+  // TEACHER can edit attendance up to N days after the date (0 = same day only)
+  teacherEditWindowDays Int @default(0)
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
+
+enum LeaveTreatment {
+  EXCLUDE_FROM_WORKING_DAYS
+  COUNT_AS_ABSENT
+  COUNT_AS_PRESENT
 }
 
 ///////////////////////////////////////////////////////////////
@@ -104,9 +214,9 @@ model EmployeeAttendance {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation("SchoolEmployeeAttendances", fields: [schoolId], references: [id])
+  school School @relation("SchoolEmployeeAttendances", fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  employee User @relation(fields: [employeeId], references: [id])
+  employee User @relation(fields: [employeeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -118,6 +228,7 @@ model EmployeeAttendance {
 
   @@unique([employeeId, attendanceDate])
   @@index([schoolId, attendanceDate])
+  @@index([schoolId, employeeId, attendanceDate])
 }
 
 ///////////////////////////////////////////////////////////////

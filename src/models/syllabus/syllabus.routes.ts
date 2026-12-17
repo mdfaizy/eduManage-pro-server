@@ -1,13 +1,17 @@
 import { Router } from "express";
-import { SyllabusController } from "./syllabus.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./syllabus.controller.js";
 const router = Router();
-const controller = new SyllabusController();
-
-router.post("/", authMiddleware, controller.create);
-router.get("/", authMiddleware, controller.getByClass);   // class syllabus
-router.get("/all", authMiddleware, controller.getAll);   // admin table
-router.delete("/:id", authMiddleware, controller.delete);
-
+router.post("/", c.create);
+router.get("/", c.all);
+router.get("/all", c.all);
+router.get("/offerings", c.offerings);
+router.post("/offerings", c.offer);
+router.get("/:id/history", c.history);
+router.get("/:id/progress", c.progress);
+router.patch("/:id/progress", c.record);
+router.get("/:id", c.one);
+router.patch("/:id", c.update);
+router.patch("/:id/publish", c.publish);
+router.patch("/:id/withdraw", c.withdraw);
+router.delete("/:id", c.archive);
 export default router;

@@ -1,0 +1,29 @@
+ok 1 - school forms provide the selected identifier and school code to the matching service
+ok 2 - parallel expired sessions share one mocked refresh and each retry once
+ok 3 - class report passes filters as query values and retains pagination
+ok 4 - attendanceService.ts getTodayAttendanceAPI
+ok 5 - feeHeadService.ts updateFeeHeadAPI
+ok 6 - feeHeadService.ts deleteFeeHeadAPI
+ok 7 - feeHeadService.ts toggleFeeHeadAPI
+ok 8 - feeService.ts getReceiptByIdAPI
+ok 9 - paymentService.ts getPaymentHistoryAPI
+ok 10 - paymentService.ts downloadReceiptAPI
+ok 11 - scholarship.ts updateScholarship
+ok 12 - scholarship.ts deleteScholarship
+ok 13 - studentDiscountService.ts createStudentDiscountBulkAPI
+ok 14 - studentScholarship.ts getOneStudentScholarship
+ok 15 - studentScholarship.ts updateStudentScholarship
+ok 16 - studentScholarship.ts deleteStudentScholarship
+ok 17 - studentScholarship.ts toggleStudentScholarship
+ok 18 - subjectService.ts getAllSubjectAPI
+ok 19 - subjectService.ts updateSubjectAPI
+ok 20 - subjectService.ts deleteSubjectAPI
+ok 21 - teacherService.ts createUserApi
+ok 22 - userService.ts createTeacherProfileService
+# tests 22
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6785.2655

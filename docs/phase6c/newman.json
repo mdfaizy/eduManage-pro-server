@@ -1,0 +1,2392 @@
+{
+  "stats": {
+    "iterations": {
+      "total": 1,
+      "pending": 0,
+      "failed": 0
+    },
+    "items": {
+      "total": 390,
+      "pending": 0,
+      "failed": 0
+    },
+    "scripts": {
+      "total": 780,
+      "pending": 0,
+      "failed": 0
+    },
+    "prerequests": {
+      "total": 390,
+      "pending": 0,
+      "failed": 0
+    },
+    "requests": {
+      "total": 390,
+      "pending": 0,
+      "failed": 0
+    },
+    "tests": {
+      "total": 390,
+      "pending": 0,
+      "failed": 0
+    },
+    "assertions": {
+      "total": 1294,
+      "pending": 0,
+      "failed": 0
+    },
+    "testScripts": {
+      "total": 390,
+      "pending": 0,
+      "failed": 0
+    },
+    "prerequestScripts": {
+      "total": 390,
+      "pending": 0,
+      "failed": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "GET /",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/html; charset=utf-8"
+    },
+    {
+      "name": "POST auth/super-admin/login",
+      "status": 200,
+      "assertions": 2,
+      "fields": "user"
+    },
+    {
+      "name": "GET platform/dashboard",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (schools, pendingRequests, subscriptions, overdue)"
+    },
+    {
+      "name": "POST plans",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, message, data / data (id, name, price, duration, features, code, description, currency, billingCycle, trialDays, studentLimit, teacherLimit, adminLimit, classLimit, storageLimit, isActive, sortOrder, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET plans?isActive=true",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET plans/{{planId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, name, price, duration, features, code, description, currency, billingCycle, trialDays, studentLimit, teacherLimit, adminLimit, classLimit, storageLimit, isActive, sortOrder, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET plans/{{planId}}/history",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST schools/requests",
+      "status": 202,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "GET schools/requests?status=PENDING",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST schools/requests/{{requestId}}/approve",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (schoolId, userId, invitation)"
+    },
+    {
+      "name": "GET schools",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data, total, page, limit / data (array)"
+    },
+    {
+      "name": "GET schools/{{onboardedSchoolId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, code, name, email, phone, address, city, state, pincode, board, logo, slug, timezone, status, blockedReason, createdById, deletedAt, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET schools/admin-permissions",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH schools/{{onboardedSchoolId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, code, name, email, phone, address, city, state, pincode, board, logo, slug, timezone, status, blockedReason, createdById, deletedAt, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH schools/{{schoolId}}/activate-user/{{verifiedAdminId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, code, name, email, phone, address, city, state, pincode, board, logo, slug, timezone, status, blockedReason, createdById, deletedAt, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET platform/subscriptions",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data, total / data (array)"
+    },
+    {
+      "name": "GET subscriptions/{{onboardedSchoolId}}/history",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (terms, changes)"
+    },
+    {
+      "name": "GET platform/revenue",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET platform/transactions",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data, total / data (array)"
+    },
+    {
+      "name": "GET platform/audit-logs",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data, total / data (array)"
+    },
+    {
+      "name": "POST permissions",
+      "status": 201,
+      "assertions": 3,
+      "fields": "message, data / data (id, key, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "PUT permissions/{{demoPermissionId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message, data / data (id, key, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE permissions/{{demoPermissionId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "POST auth/logout",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "POST auth/login",
+      "status": 200,
+      "assertions": 4,
+      "fields": "user"
+    },
+    {
+      "name": "GET auth/me",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, userId, name, email, mobile, schoolId, schoolName, roles, permissions, mustChangePassword)"
+    },
+    {
+      "name": "POST auth/refresh",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "GET users?page=1&limit=10",
+      "status": 200,
+      "assertions": 8,
+      "fields": "success, data, meta / data (array)"
+    },
+    {
+      "name": "GET users/{{userId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, mobile, email, schoolId, isActive, emailVerified, createdAt, updatedAt, roles, teacher)"
+    },
+    {
+      "name": "GET users/{{userId}}/permissions",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET roles",
+      "status": 200,
+      "assertions": 3,
+      "fields": "roles"
+    },
+    {
+      "name": "GET roles/{{roleId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "id, name, description, schoolId, isSystem, profileType, createdAt, updatedAt, permissions"
+    },
+    {
+      "name": "GET permissions",
+      "status": 200,
+      "assertions": 4,
+      "fields": "data / data (array)"
+    },
+    {
+      "name": "GET permissions/{{permissionId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "data / data (id, key, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST roles",
+      "status": 201,
+      "assertions": 3,
+      "fields": "role, message"
+    },
+    {
+      "name": "PUT roles/{{unusedRoleId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "role, message"
+    },
+    {
+      "name": "DELETE roles/{{unusedRoleId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "POST roles",
+      "status": 201,
+      "assertions": 3,
+      "fields": "role, message"
+    },
+    {
+      "name": "POST roles",
+      "status": 201,
+      "assertions": 3,
+      "fields": "role, message"
+    },
+    {
+      "name": "POST roles/assign-permissions",
+      "status": 200,
+      "assertions": 3,
+      "fields": "role, message"
+    },
+    {
+      "name": "POST users",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, message, user"
+    },
+    {
+      "name": "PATCH users/{{libraryUserId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, mobile, email, schoolId, isActive, emailVerified, createdAt, updatedAt, roles, teacher)"
+    },
+    {
+      "name": "POST users/assign-role",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "POST users/{{libraryUserId}}/permissions/grant",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "POST users/{{libraryUserId}}/permissions/revoke",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "PATCH users/{{libraryUserId}}/status",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE users/{{libraryUserId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "GET schools/me",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, code, name, email, phone, address, city, state, pincode, board, logo, slug, timezone, status, blockedReason, createdById, deletedAt, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET subscriptions/current",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (subscription, limits, usage)"
+    },
+    {
+      "name": "GET subscriptions/history",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (terms, changes)"
+    },
+    {
+      "name": "GET subscriptions/transactions",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST academic-year",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (lifecycle, activatedAt, closedAt, archivedAt, changedById, timetableState, id, schoolId, name, startDate, endDate, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET academic-year",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET academic-year/{{academicYearId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (lifecycle, activatedAt, closedAt, archivedAt, changedById, timetableState, id, schoolId, name, startDate, endDate, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET academic-year/active",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (lifecycle, activatedAt, closedAt, archivedAt, changedById, timetableState, id, schoolId, name, startDate, endDate, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET academic-year/history",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PUT academic-year/{{academicYearId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (lifecycle, activatedAt, closedAt, archivedAt, changedById, timetableState, id, schoolId, name, startDate, endDate, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH academic-year/{{academicYearId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (lifecycle, activatedAt, closedAt, archivedAt, changedById, timetableState, id, schoolId, name, startDate, endDate, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST grades",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET grades",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET grades/{{gradeId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "PUT grades/{{gradeId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST grades",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET grades",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET grades/{{spareGradeId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH grades/{{spareGradeId}}/toggle",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH grades/{{spareGradeId}}/toggle",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE grades/{{spareGradeId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, schoolId, description, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST classes",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, description, schoolId, maxStudents, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET classes",
+      "status": 200,
+      "assertions": 2,
+      "fields": "array"
+    },
+    {
+      "name": "GET classes/{{classId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "displayOrder, archivedAt, id, name, description, schoolId, maxStudents, isActive, isDeleted, createdAt, updatedAt"
+    },
+    {
+      "name": "GET classes/active",
+      "status": 200,
+      "assertions": 2,
+      "fields": "array"
+    },
+    {
+      "name": "PATCH classes/{{classId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, description, schoolId, maxStudents, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST classes",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, description, schoolId, maxStudents, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE classes/{{spareClassId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, description, schoolId, maxStudents, isActive, isDeleted, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST sections",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET sections",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET sections/{{sectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET sections/class/{{classId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST sections",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH sections/{{sectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST sections",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE sections/{{spareSectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH sections/toggle-status/{{otherSectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH sections/toggle-status/{{otherSectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (displayOrder, archivedAt, id, name, classId, schoolId, capacity, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST subjects",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, name, description, isActive, schoolId, code, maxMarks, passMarks, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET subjects/all",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET subjects/{{subjectId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, description, isActive, schoolId, code, maxMarks, passMarks, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH subjects/{{subjectId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, description, isActive, schoolId, code, maxMarks, passMarks, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH subjects/{{subjectId}}/toggle",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, description, isActive, schoolId, code, maxMarks, passMarks, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH subjects/{{subjectId}}/toggle",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, name, description, isActive, schoolId, code, maxMarks, passMarks, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST syllabus/offerings",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, academicYearId, createdAt, classId, subjectId, optional)"
+    },
+    {
+      "name": "GET syllabus/offerings",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST designations",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (isActive, archivedAt, id, schoolId, name, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET designations",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET designations/{{designationId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (isActive, archivedAt, id, schoolId, name, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH designations/{{designationId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (isActive, archivedAt, id, schoolId, name, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST designations",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (isActive, archivedAt, id, schoolId, name, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE designations/{{spareDesignationId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (isActive, archivedAt, id, schoolId, name, description, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST teachers",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "GET teachers",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET teachers/{{teacherId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "PATCH teachers/{{teacherId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "POST teachers",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "POST staff",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, userId, employeeCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "GET staff",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET staff/{{staffId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, employeeCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "PATCH staff/{{staffId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, employeeCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "GET teachers/{{teacherId}}/history",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET staff/{{staffId}}/history",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH teachers/{{teacherId}}/access",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, suspendedAt, isActive)"
+    },
+    {
+      "name": "PATCH teachers/{{teacherId}}/access",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, suspendedAt, isActive)"
+    },
+    {
+      "name": "PATCH teachers/{{teacherId}}/status",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "PATCH teachers/{{teacherId}}/status",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "PATCH staff/{{staffId}}/access",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, suspendedAt, isActive)"
+    },
+    {
+      "name": "PATCH staff/{{staffId}}/access",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, suspendedAt, isActive)"
+    },
+    {
+      "name": "PATCH staff/{{staffId}}/status",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, employeeCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "PATCH staff/{{staffId}}/status",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, employeeCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "PATCH teachers/{{secondTeacherId}}/status",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "PATCH teachers/{{secondTeacherId}}/rejoin",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, userId, teacherCode, employmentType, joiningDate, qualification, gender, designationId, status, leavingDate, deletedAt, user, designation)"
+    },
+    {
+      "name": "GET teachers/{{secondTeacherId}}/history",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST parents",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, userId, schoolId, fatherName, fatherPhone, fatherEmail, fatherOccupation, motherName, motherPhone, motherEmail, motherOccupation, guardianName, guardianRelation, guardianPhone, createdAt, updatedAt, user, students)"
+    },
+    {
+      "name": "GET parents",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET parents/{{parentId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, userId, schoolId, fatherName, fatherPhone, fatherEmail, fatherOccupation, motherName, motherPhone, motherEmail, motherOccupation, guardianName, guardianRelation, guardianPhone, createdAt, updatedAt, user, students)"
+    },
+    {
+      "name": "PATCH parents/{{parentId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, userId, schoolId, fatherName, fatherPhone, fatherEmail, fatherOccupation, motherName, motherPhone, motherEmail, motherOccupation, guardianName, guardianRelation, guardianPhone, createdAt, updatedAt, user, students)"
+    },
+    {
+      "name": "POST parents",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, userId, schoolId, fatherName, fatherPhone, fatherEmail, fatherOccupation, motherName, motherPhone, motherEmail, motherOccupation, guardianName, guardianRelation, guardianPhone, createdAt, updatedAt, user, students)"
+    },
+    {
+      "name": "POST parents/{{inviteParentId}}/invite",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data, invitations / data (userId, issued)"
+    },
+    {
+      "name": "PATCH parents/{{inviteParentId}}/status",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, userId, schoolId, fatherName, fatherPhone, fatherEmail, fatherOccupation, motherName, motherPhone, motherEmail, motherOccupation, guardianName, guardianRelation, guardianPhone, createdAt, updatedAt, user, students)"
+    },
+    {
+      "name": "POST students",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentCode, name, isActive)"
+    },
+    {
+      "name": "GET students",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET students/{{studentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, name, studentCode, isActive, dob, gender, address, phoneNumber, email, parents)"
+    },
+    {
+      "name": "PUT parents/{{parentId}}/students/{{studentId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (relationship, isPrimary, isEmergency, authorized, isActive, studentId, parentId, createdAt, schoolId, linked)"
+    },
+    {
+      "name": "GET parents/{{parentId}}/students/{{studentId}}/history",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH students/{{studentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, name, studentCode, isActive, dob, gender, address, phoneNumber, email, parents)"
+    },
+    {
+      "name": "GET students?search=Learner&page=1&limit=5&direction=asc",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST students",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentCode, name, isActive)"
+    },
+    {
+      "name": "PATCH students/{{spareStudentId}}/status",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, name, studentCode, isActive)"
+    },
+    {
+      "name": "PATCH students/{{spareStudentId}}/status",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, name, studentCode, isActive)"
+    },
+    {
+      "name": "DELETE students/{{spareStudentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, name, studentCode, isActive)"
+    },
+    {
+      "name": "PATCH students/{{spareStudentId}}/status",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, name, studentCode, isActive)"
+    },
+    {
+      "name": "POST students/enable-login",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data, invitations / data (userId, issued)"
+    },
+    {
+      "name": "POST students/link-parent",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data, invitations / data (userId, issued)"
+    },
+    {
+      "name": "POST admissions",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "GET admissions",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET admissions/{{admissionId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{admissionId}}/submit",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{admissionId}}/review",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{admissionId}}/waitlist",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{admissionId}}/review",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{admissionId}}/verify",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{admissionId}}/approve",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "POST admissions/{{admissionId}}/enroll",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber)"
+    },
+    {
+      "name": "GET admissions/{{admissionId}}/history",
+      "status": 200,
+      "assertions": 10,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET admissions/reports",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST admissions",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{cancelId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{cancelId}}/cancel",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "POST admissions",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "PATCH admissions/{{reviewId}}/reject",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentName, applicationRef, documentsVerified, classId, sectionId, academicYearId, admissionNo, studentId, status, approvedAt, admissionDate, admissionType, rollNumber, dob, gender, address, email, phoneNumber, previousSchool, previousClass, previousBoard, previousPercentage, guardianName, guardianRelation, guardianPhone, guardianEmail, fatherName, fatherPhone, fatherEmail, motherName, motherPhone, motherEmail)"
+    },
+    {
+      "name": "POST student-academic-record",
+      "status": 201,
+      "assertions": 5,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt, placementId)"
+    },
+    {
+      "name": "GET student-academic-record/records",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-academic-record/current/{{studentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, studentId, academicYearId, classId, sectionId, placements, closedAt, student, class, section, academicYear, rollNumber, admissionNo, isCurrent, status, createdAt)"
+    },
+    {
+      "name": "GET student-academic-record/history/{{studentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-academic-record/promotion-students",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST student-academic-record",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt, placementId)"
+    },
+    {
+      "name": "PATCH student-academic-record/{{closeRecordId}}/close",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET student-academic-record/{{enrollmentId}}/placements",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-academic-record/{{enrollmentId}}/subjects?placementId={{placementId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH student-academic-record/{{enrollmentId}}/transfer",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt, placementId)"
+    },
+    {
+      "name": "GET student-academic-record/{{enrollmentId}}/placements?at=2034-02-01T00:00:00Z",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH student-academic-record/{{enrollmentId}}/withdraw",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST syllabus",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, subjectId, gradeId, classId, schoolId, description, type, chapters, maxMarks, passMarks, isActive, isDeleted, createdAt, updatedAt, academicYearId, syllabusId, version, status, publishedAt, publishedById, archivedAt, editionId)"
+    },
+    {
+      "name": "GET syllabus",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET syllabus/{{syllabusId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, subjectId, gradeId, classId, schoolId, description, type, chapters, maxMarks, passMarks, isActive, isDeleted, createdAt, updatedAt, subject, academicYearId, syllabusId, version, status, publishedAt, publishedById, archivedAt, editionId)"
+    },
+    {
+      "name": "PATCH syllabus/{{syllabusId}}/publish",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, subjectId, gradeId, classId, schoolId, description, type, chapters, maxMarks, passMarks, isActive, isDeleted, createdAt, updatedAt, academicYearId, syllabusId, version, status, publishedAt, publishedById, archivedAt, editionId)"
+    },
+    {
+      "name": "GET syllabus/{{syllabusId}}/history",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET syllabus/all",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST day/create",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, name, shortName, order, maxPeriods, isActive, isHalfDay, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET day",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH day/{{dayId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, name, shortName, order, maxPeriods, isActive, isHalfDay, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST school-timings",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (openingTime, closingTime, timezone, id, schoolId, academicYear, type, createdAt, updatedAt, academicYearId)"
+    },
+    {
+      "name": "GET school-timings?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH school-timings/{{schoolTimingId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (openingTime, closingTime, timezone, id, schoolId, academicYear, type, createdAt, updatedAt, academicYearId)"
+    },
+    {
+      "name": "POST period",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, academicYearId, timingType, dayId, periodNumber, startTime, endTime, isBreak, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET period?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH period/{{periodId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, academicYearId, timingType, dayId, periodNumber, startTime, endTime, isBreak, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST period/bulk",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST period",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, academicYearId, timingType, dayId, periodNumber, startTime, endTime, isBreak, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE period/{{unusedPeriodId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, academicYearId, timingType, dayId, periodNumber, startTime, endTime, isBreak, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST assign-teacher",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, teacherId, classId, sectionId, createdAt, schoolId, academicYearId)"
+    },
+    {
+      "name": "GET assign-teacher",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET assign-teacher/history",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST teacher-subjects",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, teacherId, subjectId, classId, sectionId, schoolId, academicYearId)"
+    },
+    {
+      "name": "GET teacher-subjects",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET teacher-subjects/history",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET teacher-subjects/teacher/{{teacherId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST teacher-subjects",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, teacherId, subjectId, classId, sectionId, schoolId, academicYearId)"
+    },
+    {
+      "name": "PATCH teacher-subjects/{{alternateDutyId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, teacherId, subjectId, classId, sectionId, schoolId, academicYearId)"
+    },
+    {
+      "name": "DELETE teacher-subjects/{{alternateDutyId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, removed)"
+    },
+    {
+      "name": "POST timetable",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, classId, sectionId, subjectId, teacherId, dayId, periodId, academicYearId, startTime, endTime, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET timetable",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET timetable/{{timetableId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, classId, sectionId, subjectId, teacherId, dayId, periodId, academicYearId, startTime, endTime, createdAt, updatedAt, class, subject, section, teacher, day, period)"
+    },
+    {
+      "name": "PATCH timetable/{{timetableId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, classId, sectionId, subjectId, teacherId, dayId, periodId, academicYearId, startTime, endTime, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE timetable/{{timetableId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, removed)"
+    },
+    {
+      "name": "POST timetable",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, classId, sectionId, subjectId, teacherId, dayId, periodId, academicYearId, startTime, endTime, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH timetable/year/{{academicYearId}}/publish",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, status)"
+    },
+    {
+      "name": "GET timetable/releases",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET timetable/history",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET timetable/admin-view",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST documents",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, category, originalName, contentType, sizeBytes, createdAt, verified, verifiedAt, actorId, verifiedById)"
+    },
+    {
+      "name": "GET documents?studentId={{studentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "PATCH documents/{{documentId}}/verify",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id, category, originalName, contentType, sizeBytes, createdAt, verified, verifiedAt, actorId, verifiedById)"
+    },
+    {
+      "name": "GET documents/{{documentId}}/download",
+      "status": 200,
+      "assertions": 2,
+      "fields": "image/png"
+    },
+    {
+      "name": "GET documents/usage",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (bytes, missing, mismatched, orphaned)"
+    },
+    {
+      "name": "DELETE documents/{{documentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (id)"
+    },
+    {
+      "name": "POST teachers/import",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (count, dryRun)"
+    },
+    {
+      "name": "GET teachers/export",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/csv; charset=utf-8"
+    },
+    {
+      "name": "POST staff/import",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (count, dryRun)"
+    },
+    {
+      "name": "GET staff/export",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/csv; charset=utf-8"
+    },
+    {
+      "name": "POST parents/import",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (count, dryRun)"
+    },
+    {
+      "name": "GET parents/export",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/csv; charset=utf-8"
+    },
+    {
+      "name": "POST students/import",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (count, dryRun)"
+    },
+    {
+      "name": "GET students/export",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/csv; charset=utf-8"
+    },
+    {
+      "name": "POST admissions/import",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (count, dryRun)"
+    },
+    {
+      "name": "GET admissions/export",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/csv; charset=utf-8"
+    },
+    {
+      "name": "POST students",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentCode, name, isActive)"
+    },
+    {
+      "name": "POST student-academic-record/import",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (count, dryRun)"
+    },
+    {
+      "name": "GET student-academic-record/export",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/csv; charset=utf-8"
+    },
+    {
+      "name": "GET academic-dashboard",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (year, classes, sections, subjects, publishedSyllabi, lessons)"
+    },
+    {
+      "name": "GET audit-logs",
+      "status": 200,
+      "assertions": 53,
+      "fields": "success, data, pagination / data (array)"
+    },
+    {
+      "name": "GET audit-logs/{{auditId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, userId, action, entity, entityId, oldData, newData, description, ipAddress, userAgent, createdAt, user)"
+    },
+    {
+      "name": "GET audit-logs/user/{{userId}}",
+      "status": 200,
+      "assertions": 140,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET audit-logs/entity/Student/{{studentId}}",
+      "status": 200,
+      "assertions": 5,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET audit-logs/action/student.create",
+      "status": 200,
+      "assertions": 7,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST exams",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, sectionId, name, examType, startDate, endDate, isPublished, createdAt, updatedAt, class, section, academicYear)"
+    },
+    {
+      "name": "GET exams",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET exams/{{examId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, academicYearId, classId, sectionId, name, examType, startDate, endDate, isPublished, createdAt, updatedAt, class, section, academicYear, subjects)"
+    },
+    {
+      "name": "PUT exams/{{examId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, sectionId, name, examType, startDate, endDate, isPublished, createdAt, updatedAt)"
+    },
+    {
+      "name": "DELETE exams/{{examId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "POST exams",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, sectionId, name, examType, startDate, endDate, isPublished, createdAt, updatedAt, class, section, academicYear)"
+    },
+    {
+      "name": "POST exams/subject",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, examId, subjectId, examDate, totalMarks, passingMarks, createdAt, updatedAt, schoolId, subject)"
+    },
+    {
+      "name": "POST exams/marks",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, examSubjectId, studentId, obtainedMarks, remarks, createdAt, updatedAt, schoolId)"
+    },
+    {
+      "name": "POST fee-heads",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, name, description, isOptional, frequency, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET fee-heads",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET fee-heads/{{feeHeadId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, name, description, isOptional, frequency, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST fee-structures",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, name, monthlyFee, yearlyFee, oneTimeFee, dueDay, isActive, createdAt, updatedAt, class, academicYear, items)"
+    },
+    {
+      "name": "GET fee-structures",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET fee-structures/{{feeStructureId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, academicYearId, classId, name, monthlyFee, yearlyFee, oneTimeFee, dueDay, isActive, createdAt, updatedAt, class, academicYear, items)"
+    },
+    {
+      "name": "PUT fee-heads/{{feeHeadId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "PATCH fee-heads/toggle/{{feeHeadId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "GET fee-heads/{{feeHeadId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, name, description, isOptional, frequency, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH fee-heads/toggle/{{feeHeadId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "GET fee-heads/{{feeHeadId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, name, description, isOptional, frequency, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH fee-structures/toggle/{{feeStructureId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, name, monthlyFee, yearlyFee, oneTimeFee, dueDay, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH fee-structures/toggle/{{feeStructureId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, name, monthlyFee, yearlyFee, oneTimeFee, dueDay, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PUT fee-structures/{{feeStructureId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, name, monthlyFee, yearlyFee, oneTimeFee, dueDay, isActive, createdAt, updatedAt, class, academicYear, items)"
+    },
+    {
+      "name": "POST transport-routes",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, name, pickupPoint, amount, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET transport-routes",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET transport-routes/{{transportRouteId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, name, pickupPoint, amount, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH transport-routes/toggle/{{transportRouteId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, name, pickupPoint, amount, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH transport-routes/toggle/{{transportRouteId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, name, pickupPoint, amount, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PUT transport-routes/{{transportRouteId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (id, schoolId, name, pickupPoint, amount, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST scholarships",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, name, type, amount, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET scholarships",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET scholarships/{{scholarshipId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, name, type, amount, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET scholarships/dropdown",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST student-scholarships",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, studentId, scholarshipId, isActive, createdAt, updatedAt, student, scholarship)"
+    },
+    {
+      "name": "GET student-scholarships",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-scholarships/{{studentScholarshipId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, studentId, scholarshipId, isActive, createdAt, updatedAt, student, scholarship)"
+    },
+    {
+      "name": "PATCH scholarships/toggle/{{scholarshipId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "GET scholarships/{{scholarshipId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, name, type, amount, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH scholarships/toggle/{{scholarshipId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "GET scholarships/{{scholarshipId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, name, type, amount, description, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "PATCH student-scholarships/toggle/{{studentScholarshipId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "GET student-scholarships/{{studentScholarshipId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, studentId, scholarshipId, isActive, createdAt, updatedAt, student, scholarship)"
+    },
+    {
+      "name": "PATCH student-scholarships/toggle/{{studentScholarshipId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "GET student-scholarships/{{studentScholarshipId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, schoolId, studentId, scholarshipId, isActive, createdAt, updatedAt, student, scholarship)"
+    },
+    {
+      "name": "PUT scholarships/{{scholarshipId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "PUT student-scholarships/{{studentScholarshipId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message, data / data (count)"
+    },
+    {
+      "name": "POST student-discounts",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, studentId, feeHeadId, type, amount, applyType, appliedOn, startMonth, endMonth, remarks, isActive, createdAt, updatedAt, student, feeHead)"
+    },
+    {
+      "name": "GET student-discounts",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-discounts/{{discountId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, studentId, feeHeadId, type, amount, applyType, appliedOn, startMonth, endMonth, remarks, isActive, createdAt, updatedAt, student, feeHead)"
+    },
+    {
+      "name": "GET student-discounts/student/{{applicantStudentId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-discounts/applicable-fee?studentId={{applicantStudentId}}&feeHeadId={{feeHeadId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (studentId, feeHeadId, feeHeadName, feeAmount, frequency, existingDiscount, maximumDiscount, remainingAmount)"
+    },
+    {
+      "name": "PUT student-discounts/bulk",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (array)"
+    },
+    {
+      "name": "PATCH student-discounts/toggle/{{discountId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, studentId, feeHeadId, type, amount, applyType, appliedOn, startMonth, endMonth, remarks, isActive, createdAt, updatedAt, student, feeHead)"
+    },
+    {
+      "name": "PATCH student-discounts/toggle/{{discountId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, studentId, feeHeadId, type, amount, applyType, appliedOn, startMonth, endMonth, remarks, isActive, createdAt, updatedAt, student, feeHead)"
+    },
+    {
+      "name": "PUT student-discounts/{{discountId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (id, schoolId, studentId, feeHeadId, type, amount, applyType, appliedOn, startMonth, endMonth, remarks, isActive, createdAt, updatedAt, student, feeHead)"
+    },
+    {
+      "name": "POST student-fee/generate",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, invoiceNo, schoolId, studentId, feeStructureId, month, year, totalAmount, paidAmount, dueAmount, lateFee, discount, isAdmissionFee, status, dueDate, remarks, createdAt, updatedAt, lateFeeWaived, student, feeStructure, items)"
+    },
+    {
+      "name": "GET student-fee",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-fee/student/{{applicantStudentId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET student-fee/due",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET late-fee-waivers",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET late-fee-waivers/student-fee/{{studentFeeId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST payments",
+      "status": 201,
+      "assertions": 2,
+      "fields": "payment, receipt"
+    },
+    {
+      "name": "GET payments",
+      "status": 200,
+      "assertions": 2,
+      "fields": "payments, pagination"
+    },
+    {
+      "name": "GET payments/{{paymentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "id, schoolId, studentId, studentFeeId, amount, paymentMethod, status, transactionId, referenceNo, paymentDate, remarks, collectedBy, createdAt, updatedAt, studentFee, collector, school"
+    },
+    {
+      "name": "GET payments/student/{{applicantStudentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "array"
+    },
+    {
+      "name": "GET payments/pending",
+      "status": 200,
+      "assertions": 2,
+      "fields": "array"
+    },
+    {
+      "name": "GET payments/overdue",
+      "status": 200,
+      "assertions": 2,
+      "fields": "array"
+    },
+    {
+      "name": "GET payments/stats",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (totalStudents, totalFeeAmount, totalCollected, totalPending, totalDiscount, totalOverdue, totalLateFee, collectionRate, pendingRate, todayCollection, weekCollection, monthCollection, totalTransactions)"
+    },
+    {
+      "name": "GET payments/report",
+      "status": 200,
+      "assertions": 2,
+      "fields": "summary, methodSummary, dailyCollection, payments, pagination"
+    },
+    {
+      "name": "GET payments/summary",
+      "status": 200,
+      "assertions": 2,
+      "fields": "totalStudents, totalFeeAmount, totalCollected, totalPending, totalDiscount, totalOverdue, totalLateFee, collectionRate, pendingRate, todayCollection, weekCollection, monthCollection, totalTransactions"
+    },
+    {
+      "name": "GET payments/analytics",
+      "status": 200,
+      "assertions": 2,
+      "fields": "methodSummary, dailyCollection"
+    },
+    {
+      "name": "POST payments",
+      "status": 201,
+      "assertions": 2,
+      "fields": "payment, receipt"
+    },
+    {
+      "name": "POST payments/{{reversalId}}/cancel",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, studentId, studentFeeId, amount, paymentMethod, status, transactionId, referenceNo, paymentDate, remarks, collectedBy, createdAt, updatedAt)"
+    },
+    {
+      "name": "PUT payments/{{reversalId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "id, schoolId, studentId, studentFeeId, amount, paymentMethod, status, transactionId, referenceNo, paymentDate, remarks, collectedBy, createdAt, updatedAt, studentFee, collector, school"
+    },
+    {
+      "name": "GET payment-receipts",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET payment-receipts/{{receiptId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, paymentId, receiptNo, issuedAt, receivedById, status, createdAt, updatedAt, payment, receivedBy)"
+    },
+    {
+      "name": "GET payment-receipts/receipt/{{receiptNo}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, paymentId, receiptNo, issuedAt, receivedById, status, createdAt, updatedAt, payment, receivedBy)"
+    },
+    {
+      "name": "GET payment-receipts/payment/{{paymentId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET payment-receipts/student-fee/{{studentFeeId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET payment-receipts/{{receiptId}}/download",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/html; charset=utf-8"
+    },
+    {
+      "name": "POST payments/{{paymentId}}/refund",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, schoolId, studentId, studentFeeId, paymentId, amount, reason, refundMethod, status, transactionId, refundedBy, refundDate, createdAt, updatedAt)"
+    },
+    {
+      "name": "GET payments/{{paymentId}}/refunds",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST payments",
+      "status": 201,
+      "assertions": 2,
+      "fields": "payment, receipt"
+    },
+    {
+      "name": "GET reports",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (summary, classWise, feeHeadWise, monthlyCollection, studentReports, paymentHistory)"
+    },
+    {
+      "name": "GET reports/summary",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (totalStudents, totalFeeAmount, totalCollected, totalPending, totalDiscount, totalLateFee, totalOverdue, collectionRate, pendingRate)"
+    },
+    {
+      "name": "GET reports/class-wise",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET reports/fee-head-wise",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET reports/monthly",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET reports/students",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (data, pagination)"
+    },
+    {
+      "name": "GET reports/payments",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (data, pagination)"
+    },
+    {
+      "name": "GET reports/export/excel",
+      "status": 200,
+      "assertions": 2,
+      "fields": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    },
+    {
+      "name": "GET reports/export/csv",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/csv; charset=utf-8"
+    },
+    {
+      "name": "GET reports/export/pdf",
+      "status": 200,
+      "assertions": 2,
+      "fields": "text/html; charset=utf-8"
+    },
+    {
+      "name": "DELETE transport-routes/{{transportRouteId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE student-scholarships/{{studentScholarshipId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE scholarships/{{scholarshipId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE student-discounts/{{discountId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE fee-structures/{{feeStructureId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE fee-heads/{{feeHeadId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "GET attendance-router/students?classId={{classId}}&sectionId={{sectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET attendance-router/sheet?date=2034-02-07&classId={{classId}}&sectionId={{sectionId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (date, dayInfo, isFuture, academicYear, policy, canMark, session, students)"
+    },
+    {
+      "name": "GET attendance-router/daily?attendanceDate=2034-02-07",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET attendance-router/monthly-report?startDate=2034-02-01&endDate=2034-02-07",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET attendance-router/student/{{applicantStudentId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET attendance-router/class-report?classId={{classId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET attendance-router/stats",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (present, absent, late, halfDay, leave)"
+    },
+    {
+      "name": "GET attendance-router/reports/header?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (school, academicYear)"
+    },
+    {
+      "name": "GET attendance-router/reports/daily?date=2034-02-07&academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (date, dayInfo, academicYear, policy, summary, classes, students, pagination)"
+    },
+    {
+      "name": "GET attendance-router/reports/monthly?month=2&year=2034&academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (period, academicYear, policy, calendar, summary, students, pagination)"
+    },
+    {
+      "name": "GET attendance-router/reports/half-yearly?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (academicYear, policy, periods, summary, classes, students, pagination)"
+    },
+    {
+      "name": "GET attendance-router/reports/yearly?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (academicYear, policy, months, summary, monthly, classes, lowAttendance, students, pagination)"
+    },
+    {
+      "name": "GET attendance-router/reports/student/{{applicantStudentId}}?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (academicYear, policy, student, summary, monthly, days)"
+    },
+    {
+      "name": "GET attendance-router/analytics/dashboard?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (academicYear, policy, overall, today, monthlyTrend, dailyTrend, classComparison, lowAttendance, topStudents)"
+    },
+    {
+      "name": "GET attendance-router/holidays?academicYearId={{academicYearId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET attendance-router/calendar?from=2034-02-01&to=2034-02-07",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "GET attendance-router/policy",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, data / data (weeklyOffDays, lateWeight, latesPerAbsent, halfDayWeight, leaveTreatment, minAttendancePercent, teacherEditWindowDays, school)"
+    },
+    {
+      "name": "DELETE syllabus/{{syllabusId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (id, subjectId, gradeId, classId, schoolId, description, type, chapters, maxMarks, passMarks, isActive, isDeleted, createdAt, updatedAt, academicYearId, syllabusId, version, status, publishedAt, publishedById, archivedAt, editionId)"
+    },
+    {
+      "name": "POST students",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentCode, name, isActive)"
+    },
+    {
+      "name": "POST student-academic-record",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt, placementId)"
+    },
+    {
+      "name": "POST academic-year",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (lifecycle, activatedAt, closedAt, archivedAt, changedById, timetableState, id, schoolId, name, startDate, endDate, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST student-academic-record/promote",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt, placementId)"
+    },
+    {
+      "name": "POST student-academic-record/revert-promotion",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST student-academic-record/bulk-promote",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (array)"
+    },
+    {
+      "name": "POST academic-year",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (lifecycle, activatedAt, closedAt, archivedAt, changedById, timetableState, id, schoolId, name, startDate, endDate, isActive, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST students",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, data / data (id, studentCode, name, isActive)"
+    },
+    {
+      "name": "POST student-academic-record",
+      "status": 201,
+      "assertions": 4,
+      "fields": "success, data / data (closedAt, closureReason, id, schoolId, studentId, academicYearId, classId, sectionId, transportRouteId, rollNumber, admissionNo, isCurrent, status, promotedFromId, createdAt, updatedAt, placementId)"
+    },
+    {
+      "name": "PUT attendance-router/policy",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message, data / data (weeklyOffDays, lateWeight, latesPerAbsent, halfDayWeight, leaveTreatment, minAttendancePercent, teacherEditWindowDays, school)"
+    },
+    {
+      "name": "POST attendance-router/holidays",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, message, data / data (holiday, existingSessions)"
+    },
+    {
+      "name": "PUT attendance-router/holidays/{{holidayId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message, data / data (holiday, existingSessions)"
+    },
+    {
+      "name": "DELETE attendance-router/holidays/{{holidayId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message, data / data (id)"
+    },
+    {
+      "name": "POST attendance-router/mark",
+      "status": 201,
+      "assertions": 3,
+      "fields": "success, message, data / data (sessionId, total)"
+    },
+    {
+      "name": "GET attendance-router/sheet?date=2024-02-06&classId={{classId}}&sectionId={{sectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (date, dayInfo, isFuture, academicYear, policy, canMark, session, students)"
+    },
+    {
+      "name": "PUT attendance-router/session/{{sessionId}}",
+      "status": 200,
+      "assertions": 2,
+      "fields": "success, message, data / data (sessionId, updated)"
+    },
+    {
+      "name": "PUT attendance-router/update",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, message, data / data (id, sessionId, studentId, status, remarks, createdAt, updatedAt, schoolId)"
+    },
+    {
+      "name": "PUT attendance-router/lock/{{sessionId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, sectionId, markedById, updatedById, attendanceDate, isLocked, createdAt, updatedAt)"
+    },
+    {
+      "name": "PUT attendance-router/unlock/{{sessionId}}",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, message, data / data (id, schoolId, academicYearId, classId, sectionId, markedById, updatedById, attendanceDate, isLocked, createdAt, updatedAt)"
+    },
+    {
+      "name": "POST late-fee-waivers",
+      "status": 400,
+      "assertions": 3,
+      "fields": "success, message"
+    },
+    {
+      "name": "POST payment-receipts",
+      "status": 400,
+      "assertions": 3,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE payments/{{retainedPaymentId}}",
+      "status": 400,
+      "assertions": 2,
+      "fields": "error"
+    },
+    {
+      "name": "POST classes",
+      "status": 400,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "POST designations",
+      "status": 409,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "POST documents",
+      "status": 400,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "DELETE attendance-router/session/{{sessionId}}",
+      "status": 400,
+      "assertions": 2,
+      "fields": "success, message"
+    },
+    {
+      "name": "GET attendance-router/sheet?date=2024-02-06&classId={{classId}}&sectionId={{sectionId}}",
+      "status": 200,
+      "assertions": 3,
+      "fields": "success, data / data (date, dayInfo, isFuture, academicYear, policy, canMark, session, students)"
+    },
+    {
+      "name": "POST auth/logout",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "POST auth/login",
+      "status": 200,
+      "assertions": 2,
+      "fields": "user"
+    },
+    {
+      "name": "GET auth/me",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, userId, name, email, mobile, schoolId, schoolName, roles, permissions, mustChangePassword)"
+    },
+    {
+      "name": "POST auth/logout",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "POST auth/login",
+      "status": 200,
+      "assertions": 2,
+      "fields": "user"
+    },
+    {
+      "name": "GET auth/me",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, userId, name, email, mobile, schoolId, schoolName, roles, permissions, mustChangePassword)"
+    },
+    {
+      "name": "POST auth/logout",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "POST auth/login",
+      "status": 200,
+      "assertions": 2,
+      "fields": "user"
+    },
+    {
+      "name": "GET auth/me",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, userId, name, email, mobile, schoolId, schoolName, roles, permissions, mustChangePassword)"
+    },
+    {
+      "name": "POST auth/logout",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    },
+    {
+      "name": "POST auth/login",
+      "status": 200,
+      "assertions": 2,
+      "fields": "user"
+    },
+    {
+      "name": "GET auth/me",
+      "status": 200,
+      "assertions": 4,
+      "fields": "success, data / data (id, userId, name, email, mobile, schoolId, schoolName, roles, permissions, mustChangePassword)"
+    },
+    {
+      "name": "POST auth/logout",
+      "status": 200,
+      "assertions": 2,
+      "fields": "message"
+    }
+  ],
+  "failures": []
+}

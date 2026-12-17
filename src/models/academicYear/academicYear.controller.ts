@@ -1,88 +1,19 @@
-import { Request, Response } from "express";
-import { AcademicYearService } from "./academicYear.service";
+import * as a from "../academic/core.js";
+import * as s from "./academicYear.service.js";
+import * as db from "./academicYear.repository.js";
 
-const service = new AcademicYearService();
-
-export class AcademicYearController {
-
-  // ✅ CREATE
-  create = async (req: Request, res: Response) => {
-    try {
-      console.log("USER:", req.user);
-
-      const schoolId = req.user.schoolId;
-
-      const result = await service.create({
-        ...req.body,
-        schoolId,
-      });
-
-      res.status(201).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message });
-    }
-  };
-
-  // ✅ GET ALL
-  getAll = async (req: Request, res: Response) => {
-    const schoolId = (req as any).user.schoolId;
-    const data = await service.getAll(schoolId);
-    res.json({ success: true, data });
-  };
-
-  // ✅ GET BY ID (NEW)
-  getById = async (req: Request, res: Response) => {
-    try {
-      const id = Number(req.params.id);
-      const data = await service.getById(id);
-      res.json({ success: true, data });
-    } catch (err: any) {
-      res.status(404).json({ success: false, message: err.message });
-    }
-  };
-
-  // ✅ TOGGLE ACTIVE
-  setActive = async (req: Request, res: Response) => {
-    try {
-      const id = Number(req.params.id);
-      const schoolId = (req as any).user.schoolId;
-
-      const result = await service.setActive(id, schoolId);
-      res.json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message });
-    }
-  };
-
-  // ✅ PUT
-  update = async (req: Request, res: Response) => {
-    const id = Number(req.params.id);
-    const result = await service.update(id, req.body);
-    res.json({ success: true, data: result });
-  };
-
-  // ✅ PATCH
-  patch = async (req: Request, res: Response) => {
-    const id = Number(req.params.id);
-    const result = await service.patch(id, req.body);
-    res.json({ success: true, data: result });
-  };
-
-  // ✅ DELETE
-  delete = async (req: Request, res: Response) => {
-    const id = Number(req.params.id);
-    await service.delete(id);
-    res.json({ success: true, message: "Deleted successfully" });
-  };
-
-  // ✅ GET ACTIVE
-  getActive = async (req: Request, res: Response) => {
-    try {
-      const schoolId = (req as any).user.schoolId;
-      const data = await service.getActive(schoolId);
-      res.json({ success: true, data });
-    } catch (err: any) {
-      res.status(404).json({ success: false, message: err.message });
-    }
-  };
-}
+const write = (fn: Parameters<typeof a.write>[1]) => a.write("academicYear", fn);
+export const create = write((c, r) => s.create(c, r.body)),
+  update = write((c, r) => s.update(c, a.key(r), r.body));
+export const activate = write((c, r) => s.transition(c, a.key(r), "activate")),
+  close = write((c, r) => s.transition(c, a.key(r), "close")),
+  archive = write((c, r) => s.transition(c, a.key(r), "archive"));
+export const one = a.read((c, r) => db.one(c, a.key(r))),
+  all = a.read((c, r) => {
+    const filter = a.list(a.search.parse(r.query));
+    return c.tx.academicYear.findMany({ ...filter, where: { schoolId: c.schoolId, ...filter.where } });
+  }),
+  active = a.read((c) =>
+    c.tx.academicYear.findFirst({ where: { schoolId: c.schoolId, isActive: true } }),
+  ),
+  history = a.read((c, r) => a.history(c, "AcademicYear", r));

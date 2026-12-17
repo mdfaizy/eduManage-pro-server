@@ -1,12 +1,7 @@
 import { Router } from "express";
-import { createDay, getDaysBySchool } from "./day.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./day.controller.js";
 const router = Router();
-
-router.post("/create", authMiddleware,createDay);
-router.get("/", authMiddleware, getDaysBySchool);
-// router.get("/school/:schoolId",authMiddleware, getDaysBySchool);
-
-
+router.post("/create", c.create);
+router.get("/", c.all);
+router.patch("/:id", c.update);
 export default router;

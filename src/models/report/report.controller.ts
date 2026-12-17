@@ -1,8 +1,9 @@
+import { schoolActor } from "../../middlewares/permission.middleware.js";
 // controllers/report.controller.ts
 
 import { Request, Response } from "express";
-import { ReportService } from "./report.service";
-import { FeeReportFilters } from "./report.types";
+import { ReportService } from "./report.service.js";
+import { FeeReportFilters } from "./report.types.js";
 
 const reportService = new ReportService();
 
@@ -14,7 +15,7 @@ export class ReportController {
   static async getReport(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
         classId: req.query.classId ? parseInt(req.query.classId as string) : undefined,
         studentId: req.query.studentId ? parseInt(req.query.studentId as string) : undefined,
@@ -47,7 +48,7 @@ export class ReportController {
   static async getSummary(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
         classId: req.query.classId ? parseInt(req.query.classId as string) : undefined,
         studentId: req.query.studentId ? parseInt(req.query.studentId as string) : undefined,
@@ -73,7 +74,7 @@ export class ReportController {
   static async getClassWise(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
       };
 
@@ -97,7 +98,7 @@ export class ReportController {
   static async getFeeHeadWise(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
         classId: req.query.classId ? parseInt(req.query.classId as string) : undefined,
       };
@@ -122,7 +123,7 @@ export class ReportController {
   static async getMonthlyCollection(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         startDate: req.query.startDate as string,
         endDate: req.query.endDate as string,
       };
@@ -147,7 +148,7 @@ export class ReportController {
   static async getStudentReports(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
         classId: req.query.classId ? parseInt(req.query.classId as string) : undefined,
         studentId: req.query.studentId ? parseInt(req.query.studentId as string) : undefined,
@@ -176,7 +177,7 @@ export class ReportController {
   static async getPaymentHistory(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         startDate: req.query.startDate as string,
         endDate: req.query.endDate as string,
         paymentMethod: req.query.paymentMethod as any,
@@ -204,7 +205,7 @@ export class ReportController {
   static async exportExcel(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
         classId: req.query.classId ? parseInt(req.query.classId as string) : undefined,
         startDate: req.query.startDate as string,
@@ -233,7 +234,7 @@ export class ReportController {
   static async exportCSV(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
         classId: req.query.classId ? parseInt(req.query.classId as string) : undefined,
         startDate: req.query.startDate as string,
@@ -273,7 +274,7 @@ export class ReportController {
   static async generatePDF(req: Request, res: Response) {
     try {
       const filters: FeeReportFilters = {
-        schoolId: parseInt(req.query.schoolId as string),
+        schoolId: schoolActor(res).schoolId,
         academicYearId: req.query.academicYearId ? parseInt(req.query.academicYearId as string) : undefined,
         classId: req.query.classId ? parseInt(req.query.classId as string) : undefined,
         startDate: req.query.startDate as string,

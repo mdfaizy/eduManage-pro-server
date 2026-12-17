@@ -1,0 +1,17 @@
+{
+  "target": "school_saas_v2",
+  "version": "8.0.45",
+  "tables": 69,
+  "checks": 50,
+  "triggers": 4,
+  "foreignKeys": 197,
+  "primaryKeys": 69,
+  "indexes": 468,
+  "uniqueIncludingPrimary": 196,
+  "migrations": [
+    "20261217000100_foundation",
+    "20261217000200_guards_two",
+    "20261217000300_guards_five_b",
+    "20261217000400_guards_six_b"
+  ]
+}

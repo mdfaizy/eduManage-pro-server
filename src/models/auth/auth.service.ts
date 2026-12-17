@@ -1,384 +1,155 @@
+import {audit} from "../school/school.repository.js";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
+import {randomBytes} from "node:crypto";
+import {z} from "zod";
 import prisma from "../../config/prisma.js";
-import { hashPassword } from "../../utils/password.js";
-import { sendEmail } from "../../utils/sendEmail.js";
-// import { AuthRepository } from "./auth.repository.js";
-import { AuthRepository } from "./auth.repository.js";
-import { SchoolService } from "../school/school.service.js";
-import { JWTService } from "../../services/jwt.service.js";
-import { TokenUtil } from "../../utils/token.util.js";
+import type {SchoolTx} from "../../config/prisma.js";
+import {sendEmail} from "../../utils/sendEmail.js";
+import {TokenUtil} from "../../utils/token.util.js";
+import {JWTService} from "../../services/jwt.service.js";
+import {ApiError} from "../../middlewares/error.middleware.js";
+import {AuthRepository,identity,profile,type Principal} from "./auth.repository.js";
+import * as input from "./auth.validation.js";
 
-export const AuthService = {
-async registerSchool(payload: any) {
-  
-  // 🔴 Check existing school
-  const existingSchool = await prisma.school.findUnique({
-    where: { email: payload.schoolEmail.toLowerCase() },
-  });
-  if (existingSchool) {
-    throw new Error("School email already registered");
-  }
-
-  // 🔴 Check existing admin
-  const existingAdmin = await prisma.user.findUnique({
-    where: { email: payload.adminEmail.toLowerCase() },
-  });
-  if (existingAdmin) {
-    throw new Error("Admin email already registered");
-  }
-  return prisma.$transaction(async (tx) => {
-
-    // 1️⃣ Create school
-    const school = await AuthRepository.createSchool(tx, {
-      name: payload.schoolName,
-      email: payload.schoolEmail.toLowerCase(),
-    });
-
-    // 2️⃣ Create admin user
-    const admin = await AuthRepository.createUser(tx, {
-      name: payload.adminName,
-      email: payload.adminEmail.toLowerCase(),
-      password: await hashPassword(payload.password),
-      schoolId: school.id,
-      isActive: false,
-      emailVerified: false,
-    });
-
-    // 🔥 3️⃣ CREATE / GET SCHOOL_ADMIN ROLE
-    const schoolAdminRole = await tx.role.upsert({
-      where: {
-        name_schoolId: {
-          name: "SCHOOL_ADMIN",
-          schoolId: school.id,
-        },
-      },
-      update: {},
-      create: {
-        name: "SCHOOL_ADMIN",
-        schoolId: school.id,
-      },
-    });
-
-    // 🔥 4️⃣ ASSIGN ROLE TO ADMIN USER
-    await tx.userRole.create({
-      data: {
-        userId: admin.id,
-        roleId: schoolAdminRole.id,
-      },
-    });
-
-    // 5️⃣ Email verification token
-    const token = crypto.randomUUID();
-
-    // await TokenRepository.create(tx, {
-    //   userId: admin.id,
-    //   token,
-    //   type: "VERIFY_EMAIL",
-    //   expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    // });
-
-//     await AuthRepository.create(tx, {
-//   userId: admin.id,
-//   tokenHash: TokenUtil.hash(token),
-//   type: "VERIFY_EMAIL",
-//   expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-// });
-await tx.token.create({
-  data: {
-    userId: admin.id,
-    tokenHash: TokenUtil.hash(token),
-    type: "VERIFY_EMAIL",
-    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-  },
-});
-
-
-
-    await sendEmail({
-      email: admin.email,
-      subject: "Verify your email",
-      html: `<a href="${process.env.FRONTEND_URL}/verify-email?token=${token}">
-               Verify Email</a>`,
-    });
-
-    return {
-      message: "School registered. Admin role assigned. Verify email.",
-    };
-  });
-},  
-  async verifyEmail(token: string) {
-    // const record = await AuthRepository.findValid(token);
-    const record = await AuthRepository.findValid(token, "VERIFY_EMAIL");
-
-    if (!record) throw new Error("Invalid or expired token");
-
-    await SchoolService.activateSchoolAndUser(
-      record.user.id,
-      record.user.schoolId
-    );
-
-    await AuthRepository.markUsed(record.id);
-
-    return { message: "Email verified successfully" };
-  },
-
-// ✅ LOGIN (FINAL)
-// async login(email: string, password: string, ua?: string, ip?: string) {
-//     const user = await prisma.user.findUnique({
-//       where: { email: email.toLowerCase() },
-//       include: {
-//         school: true,
-//         roles: {
-//           include: {
-//             role: {
-//               include: {
-//                 permissions: { include: { permission: true } },
-//               },
-//             },
-//           },
-//         },
-//       },
-//     });
-
-//     if (!user || !(await bcrypt.compare(password, user.password)))
-//       throw new Error("Invalid credentials");
-
-//     if (!user.isActive) throw new Error("User disabled");
-//     if (user.school.status !== "ACTIVE") throw new Error("School inactive");
-
-//     const roles = user.roles.map((ur) => ur.role.name);
-//     const permissions = user.roles.flatMap((ur) =>
-//       ur.role.permissions.map((rp) => rp.permission.key)
-//     );
-
-//     const accessToken = JWTService.generateAccessToken({
-//       userId: user.id,
-//       schoolId: user.schoolId,
-//       roles,
-//       permissions,
-//     });
-
-//     const refreshToken = TokenUtil.generate();
-
-//     await prisma.token.create({
-//       data: {
-//         userId: user.id,
-//         tokenHash: TokenUtil.hash(refreshToken),
-//         type: "REFRESH",
-//         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-//         userAgent: ua,
-//         ipAddress: ip,
-//       },
-//     });
-
-//     return { accessToken, refreshToken, user };
-// },
-
-async login(email: string, password: string, ua?: string, ip?: string) {
-  const user = await prisma.user.findUnique({
-    where: { email: email.toLowerCase() },
-    include: {  
-      school: true,
-      roles: {
-        include: {
-          role: {
-            include: {
-              permissions: { include: { permission: true } },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  // ❌ user not found
-  if (!user) {
-    throw new Error("Invalid credentials");
-  }
-
-  // ❌ soft deleted (VERY IMPORTANT)
-  if (user.isDeleted) {
-    throw new Error("Account deleted. Contact admin.");
-  }
-
-  // ❌ inactive
-  if (!user.isActive) {
-    throw new Error("Account inactive. Contact admin.");
-  }
-
-  // ❌ email not verified (recommended)
-  if (!user.emailVerified) {
-    throw new Error("Please verify your email first.");
-  }
-
-  // ❌ school inactive
-  if (!user.school || user.school.status !== "ACTIVE") {
-    throw new Error("School inactive");
-  }
-
-  // ❌ password check LAST
-  const isMatch = await bcrypt.compare(password, user.password);
-  if (!isMatch) {
-    throw new Error("Invalid credentials");
-  }
-
-  // ✅ roles & permissions
-  const roles = user.roles.map((ur) => ur.role.name);
-  const permissions = user.roles.flatMap((ur) =>
-    ur.role.permissions.map((rp) => rp.permission.key)
-  );
-
-  const accessToken = JWTService.generateAccessToken({
-    userId: user.id,
-    schoolId: user.schoolId,
-    roles,
-    permissions,
-  });
-
-  const refreshToken = TokenUtil.generate();
-
-  await prisma.token.create({
-    data: {
-      userId: user.id,
-      tokenHash: TokenUtil.hash(refreshToken),
-      type: "REFRESH",
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      userAgent: ua,
-      ipAddress: ip,
-    },
-  });
-
-  return { accessToken, refreshToken, user };
-},
-// ✅ REFRESH (FINAL)
-async refresh(oldToken: string, ua?: string, ip?: string) {
-    const tokenHash = TokenUtil.hash(oldToken);
-    return prisma.$transaction(async (tx) => {
-      const stored = await tx.token.findFirst({
-  where: {
-    tokenHash,
-    type: "REFRESH",
-    isRevoked: false,
-    expiresAt: { gt: new Date() },
-  },
-});
-
-      if (!stored || stored.isRevoked || stored.expiresAt < new Date())
-        throw new Error("Unauthorized");
-      if (stored.isUsed) {
-        await tx.token.updateMany({
-          where: { userId: stored.userId },
-          data: { isRevoked: true },
-        });
-        throw new Error("Session hijack detected");
-      }
-      await tx.token.update({ where: { id: stored.id }, data: { isUsed: true } });
-      const newRefresh = TokenUtil.generate();
-      await tx.token.create({
-        data: {
-          userId: stored.userId,
-          tokenHash: TokenUtil.hash(newRefresh),
-          type: "REFRESH",
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          userAgent: ua,
-          ipAddress: ip,
-        },
-      });
-      const user = await tx.user.findUnique({
-        where: { id: stored.userId },
-        include: { roles: { include: { role: true } } },
-      });
-      const accessToken = JWTService.generateAccessToken({
-        userId: user!.id,
-        schoolId: user!.schoolId,
-        roles: user!.roles.map((r) => r.role.name),
-        permissions: [],
-      });
-      return { accessToken, refreshToken: newRefresh };
-    });
-  },
-  async logout(refreshToken: string) {
-    await prisma.token.updateMany({
-      where: { tokenHash: TokenUtil.hash(refreshToken) },
-      data: { isRevoked: true },
-    });
-  },
-
-  // 📩 FORGOT PASSWORD
-// AuthService.ts
-async forgotPassword(email: string) {
-  const user = await prisma.user.findUnique({ where: { email } });
-
-  // Prevent email enumeration
-  if (!user) return;
-
-  // Revoke old reset tokens
-  await prisma.token.updateMany({
-    where: { userId: user.id, type: "RESET_PASSWORD" },
-    data: { isRevoked: true },
-  });
-
-  const rawToken = TokenUtil.generate();
-
-  // 🔥 UTC SAFE EXPIRY
-  const expires = new Date();
-  expires.setUTCMinutes(expires.getUTCMinutes() + 15);
-
-  await prisma.token.create({
-    data: {
-      userId: user.id,
-      tokenHash: TokenUtil.hash(rawToken),
-      type: "RESET_PASSWORD",
-      expiresAt: expires,
-    },
-  });
-
-  await sendEmail({
-    email: user.email,
-    subject: "Reset your password",
-    html: `<a href="${process.env.FRONTEND_URL}/reset-password/${rawToken}">
-            Reset Password
-           </a>`,
-  });
-},
-
-// 🔑 RESET PASSWORD
-async resetPassword(token: string, newPassword: string) {
-    console.log("RAW TOKEN FROM URL:", token);
-  console.log("HASH FROM TOKEN:", TokenUtil.hash(token));
-  const record = await prisma.token.findFirst({
-    where: {
-      tokenHash: TokenUtil.hash(token),
-      type: "RESET_PASSWORD",
-      isUsed: false,
-      isRevoked: false,
-      expiresAt: { gt: new Date() },
-    },
-    include: { user: true },
-  });
-
-  if (!record) throw new Error("Invalid or expired token");
-
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: record.userId },
-      data: { password: await hashPassword(newPassword) },
-    }),
-
-    prisma.token.update({
-      where: { id: record.id },
-      data: { isUsed: true },
-    }),
-
-    // Logout all sessions
-    prisma.token.updateMany({
-      where: { userId: record.userId, type: "REFRESH" },
-      data: { isRevoked: true },
-    }),
-  ]);
+const denied=()=>new ApiError(401,"Invalid credentials");
+const invalid=()=>new ApiError(400,"Invalid or expired link");
+const dummy=bcrypt.hash(TokenUtil.generate(),12);
+type Tx=SchoolTx;
+type Link="VERIFY_EMAIL"|"SET_PASSWORD"|"RESET_PASSWORD";
+async function lock(tx:Tx,id:number){
+  await tx.$queryRaw`SELECT id FROM User WHERE id=${id} FOR UPDATE`;
 }
-
-
-
+export async function issueLink(tx:Tx,userId:number,type:Link) {
+  const token=TokenUtil.generate();
+  await tx.token.updateMany({where:{userId,type,isUsed:false},data:{isRevoked:true}});
+  await tx.token.create({data:{userId,type,tokenHash:TokenUtil.hash(token),
+    expiresAt:new Date(Date.now()+(type==="RESET_PASSWORD"?900000:86400000))}});
+  return token;
+}
+async function session(tx:Tx,user:Principal) {
+  const refreshToken=TokenUtil.generate();
+  const row=await tx.token.create({data:{userId:user.id,type:"REFRESH",tokenHash:TokenUtil.hash(refreshToken),
+    expiresAt:new Date(Date.now()+604800000)}});
+  return {user,refreshToken,accessToken:JWTService.generateAccessToken(user.id,row.id)};
+}
+async function revoke(tx:Tx,userId:number){
+  await tx.token.updateMany({where:{userId,isRevoked:false},data:{isRevoked:true}});
+}
+export const AuthService={
+  async registerSchool(body:unknown){
+    const data=input.registration.parse(body);
+    const password=await bcrypt.hash(data.password,12);
+    const code=data.schoolCode??randomBytes(6).toString("hex").toUpperCase();
+    const token=await prisma.$transaction(async tx=>{
+      const school=await tx.school.create({data:{code,name:data.schoolName,email:data.schoolEmail}});
+      const admin=await tx.user.create({data:{name:data.adminName,email:data.adminEmail,password,
+        schoolId:school.id,isActive:false}});
+      const role=await tx.role.create({data:{name:"SCHOOL_ADMIN",schoolId:school.id,isSystem:true}});
+      await tx.userRole.create({data:{userId:admin.id,roleId:role.id}});
+      await audit(tx,null,school.id,"registration.pending","School",school.id,{userId:admin.id});
+      return issueLink(tx,admin.id,"VERIFY_EMAIL");
+    });
+    await sendEmail({email:data.adminEmail,subject:"Verify your email",html:'<a href="'+process.env.FRONTEND_URL+'/verify-email?token='+token+'">Verify email</a>'});
+    return {message:"School registered. Admin role assigned. Verify email.",schoolCode:code};
+  },
+  async login(body:unknown,platform=false){
+    const parsed=input.login.safeParse(body);
+    if(!parsed.success) throw denied();
+    const data=parsed.data;
+    const schoolId=await AuthRepository.resolve(data.schoolCode,platform);
+    const account=schoolId===undefined ? null : await prisma.user.findFirst({
+      where:{schoolId,...(data.email?{email:data.email}:{mobile:data.mobile})},select:{id:true,password:true}});
+    const match=await bcrypt.compare(data.password,account?.password??await dummy);
+    if(!account) throw denied();
+    const result=await prisma.$transaction(async tx=>{
+      await lock(tx,account.id);
+      const u=await tx.user.findUnique({where:{id:account.id},include:profile});
+      if(!u || u.schoolId!==schoolId || u.password!==account.password) return null;
+      const user=identity(u);
+      if(!user) return null;
+      if(!match){
+        const attempts=(u.lockedUntil?0:u.failedLoginAttempts)+1;
+        await tx.user.update({where:{id:u.id},data:{failedLoginAttempts:attempts,
+          lockedUntil:attempts>=5?new Date(Date.now()+900000):null}});
+        return null;
+      }
+      await tx.user.update({where:{id:u.id},data:{failedLoginAttempts:0,lockedUntil:null,lastLoginAt:new Date()}});
+      return session(tx,user);
+    });
+    if(!result) throw denied();
+    return result;
+  },
+  async refresh(raw:unknown){
+    if(typeof raw!=="string" || !raw) throw denied();
+    const current=await prisma.token.findUnique({where:{tokenHash:TokenUtil.hash(raw)},select:{id:true,userId:true,type:true}});
+    if(current?.type!=="REFRESH") throw denied();
+    const result=await prisma.$transaction(async tx=>{
+      await lock(tx,current.userId);
+      const token=await tx.token.findUnique({where:{id:current.id},include:{user:{include:profile}}});
+      if(!token || token.isRevoked || token.expiresAt<=new Date()) return null;
+      if(token.isUsed){
+        await tx.token.updateMany({where:{userId:current.userId,type:"REFRESH"},data:{isRevoked:true}});
+        return null;
+      }
+      const user=identity(token.user);
+      if(!user) return null;
+      const consumed=await tx.token.updateMany({where:{id:current.id,isUsed:false,isRevoked:false},data:{isUsed:true}});
+      return consumed.count===1 ? session(tx,user):null;
+    });
+    if(!result) throw denied();
+    return result;
+  },
+  async logout(raw:unknown){
+    if(typeof raw==="string") await prisma.token.updateMany({where:{tokenHash:TokenUtil.hash(raw),type:"REFRESH"},data:{isRevoked:true}});
+  },
+  async logoutAll(userId:number){
+    await prisma.$transaction(async tx=>{
+      await lock(tx,userId);
+      await tx.token.updateMany({where:{userId,type:"REFRESH"},data:{isRevoked:true}});
+    });
+  },
+  async forgotPassword(body:unknown){
+    const data=z.object({schoolCode:input.code.optional(),email:input.email}).parse(body);
+    const schoolId=await AuthRepository.resolve(data.schoolCode,!data.schoolCode);
+    if(schoolId===undefined) return;
+    const user=await prisma.user.findFirst({where:{schoolId,email:data.email,isDeleted:false,isActive:true,
+      ...(schoolId===null?{roles:{some:{role:{schoolId:null,name:"SUPER_ADMIN",isSystem:true}}}}:{})}});
+    if(!user?.email) return;
+    const token=await prisma.$transaction(async tx=>{await lock(tx,user.id);return issueLink(tx,user.id,"RESET_PASSWORD")});
+    await sendEmail({email:user.email,subject:"Reset your password",html:'<a href="'+process.env.FRONTEND_URL+'/reset-password/'+token+'">Reset password</a>'});
+  },
+  async redeem(type:Link,body:unknown){
+    const data=type==="VERIFY_EMAIL"?{token:z.string().min(20).max(256).parse(body),password:null}:input.reset.parse(body);
+    const record=await prisma.token.findUnique({where:{tokenHash:TokenUtil.hash(data.token)}});
+    if(!record || record.type!==type || record.isUsed || record.isRevoked || record.expiresAt<=new Date()) throw invalid();
+    const password=data.password?await bcrypt.hash(data.password,12):null;
+    await prisma.$transaction(async tx=>{
+      const userId=record.userId;
+      await lock(tx,userId);
+      const result=await tx.token.updateMany({where:{id:record.id,type,isUsed:false,isRevoked:false,expiresAt:{gt:new Date()}},data:{isUsed:true}});
+      if(result.count!==1) throw invalid();
+      const u=await tx.user.findUnique({where:{id:userId},include:{school:true}});
+      if(!u || u.isDeleted || u.school?.deletedAt || u.school?.status==="BLOCKED" ||
+         (type==="RESET_PASSWORD"&&!u.isActive) || (type!=="RESET_PASSWORD"&&u.emailVerified)) throw invalid();
+      if(type==="VERIFY_EMAIL" && u.schoolId){
+        await audit(tx,userId,u.schoolId,"registration.verified","School",u.schoolId);
+      }
+      await tx.user.update({where:{id:userId},data:{emailVerified:true,isActive:true,
+        ...(password?{password,mustChangePassword:false,lockedUntil:null,failedLoginAttempts:0}:{})}});
+      await revoke(tx,userId);
+    });
+  },
+  async change(userId:number,body:unknown){
+    const data=input.change.parse(body);
+    const account=await prisma.user.findUniqueOrThrow({where:{id:userId}});
+    if(!await bcrypt.compare(data.currentPassword,account.password) || await bcrypt.compare(data.newPassword,account.password)) throw denied();
+    const password=await bcrypt.hash(data.newPassword,12);
+    await prisma.$transaction(async tx=>{
+      await lock(tx,userId);
+      const result=await tx.user.updateMany({where:{id:userId,password:account.password,isActive:true,isDeleted:false},
+        data:{password,mustChangePassword:false}});
+      if(!result.count) throw denied();
+      await revoke(tx,userId);
+    });
+  }
 };

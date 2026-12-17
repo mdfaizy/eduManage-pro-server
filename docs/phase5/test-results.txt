@@ -1,0 +1,45 @@
+﻿Prisma 7.8.0 validate and generate passed
+npm run typecheck passed
+npm run build passed
+Lint unavailable (no configured script)
+MySQL 8.0.45 loopback disposable instance, 59 tables, 32 checks, four triggers
+node --test unit/access.test.mjs unit/phase3.test.mjs
+ok 1 - explicit denial wins across grant order and legacy aliases
+ok 2 - identity normalization, exclusive identifier and bcrypt input limits
+ok 3 - concurrent request contexts isolate filters and writes
+    ok 1 - reviewed school seed is idempotent
+    ok 2 - school code, password, mobile and tenant-scoped duplicate email
+    ok 3 - separate platform identity and restricted school operations
+    ok 4 - account eligibility, expiry and mandatory change
+    ok 5 - foreign records, delegation limits and protected roles
+    ok 6 - linked children, own student, teacher assignment and scoped school queries
+    ok 7 - explicit denial overrides role and applies immediately
+    ok 8 - invitation, one-use password setup and reset
+    ok 9 - registration and verification links are single use
+    ok 10 - failed login limit and automatic expiry
+    ok 11 - successful rotation, all-device logout and password change
+    ok 12 - logout and concurrent refresh replay revoke access
+        ok 1 - platform-only search, school creation, duplicate and status transitions
+        ok 2 - request rejection and rollback on invalid subscription
+        ok 3 - simultaneous approvals, single school, roles, delivery failure and retry
+        ok 4 - RBAC plus features and serialized final capacity slot
+        ok 5 - trial conversion, independent manual settlement and duplicate payment
+        ok 6 - historical price, monthly calendar and proration
+        ok 7 - concurrent upgrades, renewal scheduling and expiry
+        ok 8 - failed billing, cancellation, refund reconciliation and platform reporting
+        ok 9 - plan deactivation, school assignment rules and concurrent staff, teacher and student capacity
+    ok 13 - Phase 4
+        ok 1 - invalid dates, overlap, duplicate name, tenant boundaries and serialized activation
+        ok 2 - capacity, duplicates, cross-school references, feature restrictions and linked archives
+        ok 3 - subjects, curriculum target, employment, class and subject assignment history
+        ok 4 - timing bounds, nonworking days, atomic bulk, break and invalid teacher mapping
+        ok 5 - concurrent creation, actual teacher and section overlap across period IDs and reference guards
+        ok 6 - draft confidentiality, publication, teacher, student, linked parent and dashboard
+    ok 14 - Phase 5
+ok 4 - Phase 3 isolated API
+# tests 33
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 38401.1147

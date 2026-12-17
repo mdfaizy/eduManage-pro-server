@@ -1,52 +1,15 @@
-import { Router, Request, Response } from "express";
-import PermissionController from "./permission.controller.js";
-import { authMiddleware } from "../../middlewares/auth.js";
-import { authorizePermissions } from "../../middlewares/permission.middleware.js";
-// import { ROUTES_CONSTANT } from "../constants/RouteConstant.js";
-
-const router = Router();
-
-/**
- * =========================
- * PERMISSION MANAGEMENT
- * =========================
- */
-
-// ✅ CREATE PERMISSION (SUPER_ADMIN only)
-router.post(
-  "/", //ROUTES_CONSTANT.PRIVILEGES.CREATE,
-  authMiddleware,
-  // authorizePermissions(["CREATE_PERMISSION"]),
-  (req: Request, res: Response) =>
-    PermissionController.createPermission(req, res)
-);
-
-// ✅ GET ALL
-router.get(
-  // ROUTES_CONSTANT.PRIVILEGES.GET_ALL,
-  "/",   
-  authMiddleware,
-  // authorizePermissions(["VIEW_PERMISSION"]),
-  (req, res) => PermissionController.getAllPermissions(req, res)
-);
-
-// ✅ GET / UPDATE / DELETE BY ID
-router
-  .route('/:id') //ROUTES_CONSTANT.PRIVILEGES.BY_ID
-  .get(
-    authMiddleware,
-    // authorizePermissions(["VIEW_PERMISSION"]),
-    (req, res) => PermissionController.getPermissionById(req, res)
-  )
-  .put(
-    authMiddleware,
-    authorizePermissions(["UPDATE_PERMISSION"]),
-    (req, res) => PermissionController.updatePermissionById(req, res)
-  )
-  .delete(
-    authMiddleware,
-    authorizePermissions(["DELETE_PERMISSION"]),
-    (req, res) => PermissionController.deletePermissionById(req, res)
-  );
-
+import {Router} from "express";
+import controller from "./permission.controller.js";
+import {authMiddleware} from "../../middlewares/auth.js";
+import {authorizePermissions as allow,platformOnly} from "../../middlewares/permission.middleware.js";
+import {validate} from "../../middlewares/validate.js";
+import {z} from "zod";
+const body=validate(z.object({key:z.string().trim().regex(/^[a-zA-Z][a-zA-Z0-9_.-]{1,100}$/),description:z.string().max(191).optional()}).strict());
+const router=Router();
+router.use(authMiddleware);
+router.get("/",allow(["permission.read"]),(req,res)=>controller.getAllPermissions(req,res));
+router.get("/:id",allow(["permission.read"]),(req,res)=>controller.getPermissionById(req,res));
+router.post("/",platformOnly,allow(["permission.create"]),body,(req,res)=>controller.createPermission(req,res));
+router.put("/:id",platformOnly,allow(["permission.update"]),body,(req,res)=>controller.updatePermissionById(req,res));
+router.delete("/:id",platformOnly,allow(["permission.delete"]),(req,res)=>controller.deletePermissionById(req,res));
 export default router;

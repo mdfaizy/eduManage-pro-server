@@ -1,30 +1,11 @@
-import prisma from "../config/prisma.js";
-
-export const checkSubscription = (feature: string) => {
-  return async (req, res, next) => {
-    const { schoolId } = req.user;
-
-    const subscription = await prisma.schoolSubscription.findFirst({
-      where: {
-        schoolId,
-        status: "ACTIVE",
-        endDate: { gt: new Date() },
-      },
-      include: { plan: true },
-    });
-
-    if (!subscription) {
-      return res.status(403).json({
-        message: "Please buy a plan",
-      });
-    }
-
-    if (!subscription.plan.features.includes(feature)) {
-      return res.status(403).json({
-        message: "Upgrade plan to use this feature",
-      });
-    }
-
+import type { RequestHandler } from "express";
+import { current, enabled } from "../models/plan/entitlements.js";
+import { schoolActor } from "./permission.middleware.js";
+export const checkSubscription =
+  (feature: string): RequestHandler =>
+  async (_req, res, next) => {
+    const { plan } = await current(schoolActor(res).schoolId);
+    if (!enabled(plan.features, feature))
+      return res.status(403).json({ message: "Feature unavailable" });
     next();
   };
-};

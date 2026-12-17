@@ -34,11 +34,24 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+import { disposableTarget } from "./src/config/testTarget";
+if (process.env.NODE_ENV === "test" || process.env.PHASE6B_DIR || process.env.PHASE3_TEST_PASSWORD) disposableTarget(process.env);
+
+function migrationDirectory() {
+  try {
+    return new URL(process.env.DATABASE_URL!).pathname === "/school_saas_v2"
+      ? "prisma/fresh-migrations" : "prisma/migrations";
+  } catch {
+    // URL errors include the original input, which can contain a password.
+    throw new Error("Invalid DATABASE_URL. Check local configuration.");
+  }
+}
+
 export default defineConfig({
   schema: "prisma",
 
   migrations: {
-    path: "prisma/migrations",
+    path: migrationDirectory(),
   },
 
   datasource: {

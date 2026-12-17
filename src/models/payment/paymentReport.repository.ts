@@ -1,3 +1,4 @@
+import { PaymentTransactionStatus } from "../../generated/prisma/index.js";
 import prisma from "../../config/prisma.js";
 // import {
 //   PaymentMethod,
@@ -59,369 +60,468 @@ class PaymentReportRepository {
   // =====================================================
   // PAYMENT SUMMARY
   // =====================================================
-
   async getPaymentSummary(
-    schoolId: number,
-    query: any = {}
+  schoolId: number,
+  query: any = {}
+) {
+  // =====================================================
+  // PAYMENT WHERE
+  // =====================================================
+
+  const paymentWhere: any = {
+    schoolId,
+  };
+
+  // =====================================================
+  // PAYMENT METHOD FILTER
+  // =====================================================
+
+  if (
+    query.paymentMethod &&
+    query.paymentMethod !== "ALL"
   ) {
-    const paymentWhere: any = {
-      schoolId,
-    };
+    paymentWhere.paymentMethod =
+      query.paymentMethod;
+  }
 
-    // PAYMENT METHOD FILTER
-    if (
-      query.paymentMethod &&
-      query.paymentMethod !== "ALL"
-    ) {
-      paymentWhere.paymentMethod =
-        query.paymentMethod;
-    }
+  // =====================================================
+  // PAYMENT STATUS FILTER
+  // =====================================================
 
-    // PAYMENT STATUS FILTER
-    if (
-      query.status &&
-      query.status !== "ALL"
-    ) {
-      paymentWhere.status =
-        query.status;
-    }
+  if (
+    query.status &&
+    query.status !== "ALL"
+  ) {
+    paymentWhere.status =
+      query.status;
+  }
 
-    // ===================================================
-    // STUDENT FEE FILTER
-    // ===================================================
+  // =====================================================
+  // STUDENT FEE FILTER
+  // =====================================================
 
-    const studentFeeWhere: any = {
-      schoolId,
-    };
+  const studentFeeWhere: any = {
+    schoolId,
+  };
 
-    if (query.classId) {
-      studentFeeWhere.feeStructure = {
-        classId: Number(query.classId),
-      };
-    }
-
-    if (query.academicYearId) {
-      studentFeeWhere.feeStructure = {
-        ...(studentFeeWhere.feeStructure || {}),
-        academicYearId: Number(
-          query.academicYearId
-        ),
-      };
-    }
-
-    // ===================================================
-    // DATE CALCULATION
-    // ===================================================
-
-    const now = new Date();
-
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const startOfTomorrow = new Date(
-      startOfToday
-    );
-
-    startOfTomorrow.setDate(
-      startOfTomorrow.getDate() + 1
-    );
-
-    const startOfWeek = new Date(
-      startOfToday
-    );
-
-    const day = startOfWeek.getDay();
-
-    const diff =
-      day === 0
-        ? 6
-        : day - 1;
-
-    startOfWeek.setDate(
-      startOfWeek.getDate() - diff
-    );
-
-    const startOfMonth = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      1
-    );
-
-    // ===================================================
-    // CUSTOM DATE FILTER
-    // ===================================================
-
-    const dateFilter: any = {};
-
-    if (query.startDate) {
-      dateFilter.gte = new Date(
-        `${query.startDate}T00:00:00`
-      );
-    }
-
-    if (query.endDate) {
-      dateFilter.lte = new Date(
-        `${query.endDate}T23:59:59.999`
-      );
-    }
-
-    if (
-      dateFilter.gte ||
-      dateFilter.lte
-    ) {
-      paymentWhere.paymentDate =
-        dateFilter;
-    }
-
-    // ===================================================
-    // AGGREGATIONS
-    // ===================================================
-
-    const [
-      totalCollection,
-      todayCollection,
-      weekCollection,
-      monthCollection,
-      totalTransactions,
-      totalFee,
-      totalPaid,
-      totalDue,
-      totalDiscount,
-      totalLateFee,
-      totalStudents,
-      overdueFee,
-    ] = await Promise.all([
-
-      // TOTAL COLLECTION
-      prisma.paymentReceipt.aggregate({
-        where: paymentWhere,
-        _sum: {
-          amount: true,
-        },
-      }),
-
-      // TODAY COLLECTION
-      prisma.paymentReceipt.aggregate({
-        where: {
-          ...paymentWhere,
-          paymentDate: {
-            gte: startOfToday,
-            lt: startOfTomorrow,
-          },
-        },
-        _sum: {
-          amount: true,
-        },
-      }),
-
-      // WEEK COLLECTION
-      prisma.paymentReceipt.aggregate({
-        where: {
-          ...paymentWhere,
-          paymentDate: {
-            gte: startOfWeek,
-          },
-        },
-        _sum: {
-          amount: true,
-        },
-      }),
-
-      // MONTH COLLECTION
-      prisma.paymentReceipt.aggregate({
-        where: {
-          ...paymentWhere,
-          paymentDate: {
-            gte: startOfMonth,
-          },
-        },
-        _sum: {
-          amount: true,
-        },
-      }),
-
-      // TOTAL TRANSACTIONS
-      prisma.paymentReceipt.count({
-        where: paymentWhere,
-      }),
-
-      // TOTAL FEE
-      prisma.studentFee.aggregate({
-        where: studentFeeWhere,
-        _sum: {
-          totalAmount: true,
-        },
-      }),
-
-      // TOTAL PAID
-      prisma.studentFee.aggregate({
-        where: studentFeeWhere,
-        _sum: {
-          paidAmount: true,
-        },
-      }),
-
-      // TOTAL DUE
-      prisma.studentFee.aggregate({
-        where: studentFeeWhere,
-        _sum: {
-          dueAmount: true,
-        },
-      }),
-
-      // TOTAL DISCOUNT
-      prisma.studentFee.aggregate({
-        where: studentFeeWhere,
-        _sum: {
-          discount: true,
-        },
-      }),
-
-      // TOTAL LATE FEE
-      prisma.studentFee.aggregate({
-        where: studentFeeWhere,
-        _sum: {
-          lateFee: true,
-        },
-      }),
-
-      // TOTAL STUDENTS
-      prisma.studentFee.findMany({
-        where: studentFeeWhere,
-        select: {
-          studentId: true,
-        },
-        distinct: [
-          "studentId",
-        ],
-      }),
-
-      // TOTAL OVERDUE
-      prisma.studentFee.aggregate({
-        where: {
-          ...studentFeeWhere,
-          dueAmount: {
-            gt: 0,
-          },
-          dueDate: {
-            lt: now,
-          },
-        },
-        _sum: {
-          dueAmount: true,
-        },
-      }),
-    ]);
-
-    // ===================================================
-    // NORMALIZE VALUES
-    // ===================================================
-
-    const totalFeeAmount =
-      Number(
-        totalFee._sum.totalAmount || 0
-      );
-
-    const totalCollected =
-      Number(
-        totalCollection._sum.amount || 0
-      );
-
-    const totalPending =
-      Number(
-        totalDue._sum.dueAmount || 0
-      );
-
-    const totalDiscountAmount =
-      Number(
-        totalDiscount._sum.discount || 0
-      );
-
-    const totalLateFeeAmount =
-      Number(
-        totalLateFee._sum.lateFee || 0
-      );
-
-    const totalOverdue =
-      Number(
-        overdueFee._sum.dueAmount || 0
-      );
-
-    // ===================================================
-    // COLLECTION RATE
-    // ===================================================
-
-    const collectionRate =
-      totalFeeAmount > 0
-        ? Number(
-            (
-              (totalCollected /
-                totalFeeAmount) *
-              100
-            ).toFixed(2)
-          )
-        : 0;
-
-    // ===================================================
-    // PENDING RATE
-    // ===================================================
-
-    const pendingRate =
-      totalFeeAmount > 0
-        ? Number(
-            (
-              (totalPending /
-                totalFeeAmount) *
-              100
-            ).toFixed(2)
-          )
-        : 0;
-
-    // ===================================================
-    // RESPONSE
-    // ===================================================
-
-    return {
-      totalStudents:
-        totalStudents.length,
-
-      totalFeeAmount,
-
-      totalCollected,
-
-      totalPending,
-
-      totalDiscount:
-        totalDiscountAmount,
-
-      totalOverdue,
-
-      totalLateFee:
-        totalLateFeeAmount,
-
-      collectionRate,
-
-      pendingRate,
-
-      todayCollection:
-        Number(
-          todayCollection._sum.amount || 0
-        ),
-
-      weekCollection:
-        Number(
-          weekCollection._sum.amount || 0
-        ),
-
-      monthCollection:
-        Number(
-          monthCollection._sum.amount || 0
-        ),
-
-      totalTransactions,
+  if (query.classId) {
+    studentFeeWhere.feeStructure = {
+      classId: Number(query.classId),
     };
   }
 
+  if (query.academicYearId) {
+    studentFeeWhere.feeStructure = {
+      ...(studentFeeWhere.feeStructure || {}),
+      academicYearId: Number(
+        query.academicYearId
+      ),
+    };
+  }
+
+  // =====================================================
+  // SECTION FILTER
+  // =====================================================
+
+  if (query.sectionId) {
+    studentFeeWhere.student = {
+      sectionId: Number(query.sectionId),
+    };
+  }
+
+  // =====================================================
+  // DATE CALCULATION
+  // =====================================================
+
+  const now = new Date();
+
+  // -----------------------------
+  // TODAY
+  // -----------------------------
+
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const startOfTomorrow = new Date(
+    startOfToday
+  );
+
+  startOfTomorrow.setDate(
+    startOfTomorrow.getDate() + 1
+  );
+
+  // -----------------------------
+  // WEEK
+  // -----------------------------
+
+  const startOfWeek = new Date(
+    startOfToday
+  );
+
+  const day = startOfWeek.getDay();
+
+  const diff =
+    day === 0
+      ? 6
+      : day - 1;
+
+  startOfWeek.setDate(
+    startOfWeek.getDate() - diff
+  );
+
+  // -----------------------------
+  // MONTH
+  // -----------------------------
+
+  const startOfMonth = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    1
+  );
+
+  // =====================================================
+  // CUSTOM DATE FILTER
+  // =====================================================
+
+  const dateFilter: any = {};
+
+  if (query.startDate) {
+    dateFilter.gte = new Date(
+      `${query.startDate}T00:00:00`
+    );
+  }
+
+  if (query.endDate) {
+    dateFilter.lte = new Date(
+      `${query.endDate}T23:59:59.999`
+    );
+  }
+
+  if (
+    dateFilter.gte ||
+    dateFilter.lte
+  ) {
+    paymentWhere.paymentDate =
+      dateFilter;
+  }
+
+  // =====================================================
+  // AGGREGATIONS
+  //
+  // IMPORTANT:
+  // Payment table is used here because:
+  //
+  // Payment.amount
+  // Payment.paymentDate
+  // Payment.paymentMethod
+  // Payment.status
+  //
+  // PaymentReceipt does NOT contain these fields.
+  // =====================================================
+
+  const [
+    totalCollection,
+    todayCollection,
+    weekCollection,
+    monthCollection,
+    totalTransactions,
+
+    // Student fee calculations
+    totalFee,
+    totalPaid,
+    totalDue,
+    totalDiscount,
+    totalLateFee,
+
+    // Students
+    totalStudents,
+
+    // Overdue
+    overdueFee,
+  ] = await Promise.all([
+
+    // ===================================================
+    // TOTAL COLLECTION
+    // ===================================================
+
+    prisma.payment.aggregate({
+      where: paymentWhere,
+
+      _sum: {
+        amount: true,
+      },
+    }),
+
+    // ===================================================
+    // TODAY COLLECTION
+    // ===================================================
+
+    prisma.payment.aggregate({
+      where: {
+        ...paymentWhere,
+
+        paymentDate: {
+          gte: startOfToday,
+          lt: startOfTomorrow,
+        },
+      },
+
+      _sum: {
+        amount: true,
+      },
+    }),
+
+    // ===================================================
+    // WEEK COLLECTION
+    // ===================================================
+
+    prisma.payment.aggregate({
+      where: {
+        ...paymentWhere,
+
+        paymentDate: {
+          gte: startOfWeek,
+        },
+      },
+
+      _sum: {
+        amount: true,
+      },
+    }),
+
+    // ===================================================
+    // MONTH COLLECTION
+    // ===================================================
+
+    prisma.payment.aggregate({
+      where: {
+        ...paymentWhere,
+
+        paymentDate: {
+          gte: startOfMonth,
+        },
+      },
+
+      _sum: {
+        amount: true,
+      },
+    }),
+
+    // ===================================================
+    // TOTAL TRANSACTIONS
+    // ===================================================
+
+    prisma.payment.count({
+      where: paymentWhere,
+    }),
+
+    // ===================================================
+    // TOTAL FEE
+    // ===================================================
+
+    prisma.studentFee.aggregate({
+      where: studentFeeWhere,
+
+      _sum: {
+        totalAmount: true,
+      },
+    }),
+
+    // ===================================================
+    // TOTAL PAID
+    // ===================================================
+
+    prisma.studentFee.aggregate({
+      where: studentFeeWhere,
+
+      _sum: {
+        paidAmount: true,
+      },
+    }),
+
+    // ===================================================
+    // TOTAL DUE
+    // ===================================================
+
+    prisma.studentFee.aggregate({
+      where: studentFeeWhere,
+
+      _sum: {
+        dueAmount: true,
+      },
+    }),
+
+    // ===================================================
+    // TOTAL DISCOUNT
+    // ===================================================
+
+    prisma.studentFee.aggregate({
+      where: studentFeeWhere,
+
+      _sum: {
+        discount: true,
+      },
+    }),
+
+    // ===================================================
+    // TOTAL LATE FEE
+    // ===================================================
+
+    prisma.studentFee.aggregate({
+      where: studentFeeWhere,
+
+      _sum: {
+        lateFee: true,
+      },
+    }),
+
+    // ===================================================
+    // TOTAL STUDENTS
+    // ===================================================
+
+    prisma.studentFee.findMany({
+      where: studentFeeWhere,
+
+      select: {
+        studentId: true,
+      },
+
+      distinct: [
+        "studentId",
+      ],
+    }),
+
+    // ===================================================
+    // TOTAL OVERDUE
+    // ===================================================
+
+    prisma.studentFee.aggregate({
+      where: {
+        ...studentFeeWhere,
+
+        dueAmount: {
+          gt: 0,
+        },
+
+        dueDate: {
+          lt: now,
+        },
+      },
+
+      _sum: {
+        dueAmount: true,
+      },
+    }),
+  ]);
+
+  // =====================================================
+  // NORMALIZE VALUES
+  // =====================================================
+
+  const totalFeeAmount =
+    Number(
+      totalFee._sum.totalAmount || 0
+    );
+
+  const totalCollected =
+    Number(
+      totalCollection._sum.amount || 0
+    );
+
+  const totalPending =
+    Number(
+      totalDue._sum.dueAmount || 0
+    );
+
+  const totalDiscountAmount =
+    Number(
+      totalDiscount._sum.discount || 0
+    );
+
+  const totalLateFeeAmount =
+    Number(
+      totalLateFee._sum.lateFee || 0
+    );
+
+  const totalOverdue =
+    Number(
+      overdueFee._sum.dueAmount || 0
+    );
+
+  // =====================================================
+  // COLLECTION RATE
+  // =====================================================
+
+  const collectionRate =
+    totalFeeAmount > 0
+      ? Number(
+          (
+            (totalCollected /
+              totalFeeAmount) *
+            100
+          ).toFixed(2)
+        )
+      : 0;
+
+  // =====================================================
+  // PENDING RATE
+  // =====================================================
+
+  const pendingRate =
+    totalFeeAmount > 0
+      ? Number(
+          (
+            (totalPending /
+              totalFeeAmount) *
+            100
+          ).toFixed(2)
+        )
+      : 0;
+
+  // =====================================================
+  // RESPONSE
+  // =====================================================
+
+  return {
+    totalStudents:
+      totalStudents.length,
+
+    totalFeeAmount,
+
+    totalCollected,
+
+    totalPending,
+
+    totalDiscount:
+      totalDiscountAmount,
+
+    totalOverdue,
+
+    totalLateFee:
+      totalLateFeeAmount,
+
+    collectionRate,
+
+    pendingRate,
+
+    todayCollection:
+      Number(
+        todayCollection._sum.amount || 0
+      ),
+
+    weekCollection:
+      Number(
+        weekCollection._sum.amount || 0
+      ),
+
+    monthCollection:
+      Number(
+        monthCollection._sum.amount || 0
+      ),
+
+    totalTransactions,
+  };
+}
   // =====================================================
   // PAYMENT METHOD SUMMARY
   // =====================================================
@@ -456,7 +556,7 @@ class PaymentReportRepository {
     }
 
     const result =
-      await prisma.paymentReceipt.groupBy({
+      await prisma.payment.groupBy({
         by: [
           "paymentMethod",
         ],
@@ -520,7 +620,7 @@ class PaymentReportRepository {
           DATE(paymentDate) AS date,
           SUM(amount) AS total,
           COUNT(*) AS count
-        FROM paymentreceipt
+        FROM payment
         WHERE schoolId = ${schoolId}
           AND paymentDate
             BETWEEN ${startDate}
@@ -600,12 +700,7 @@ class PaymentReportRepository {
       where.student = {
         OR: [
           {
-            firstName: {
-              contains: search,
-            },
-          },
-          {
-            lastName: {
+            name: {
               contains: search,
             },
           },
@@ -615,9 +710,7 @@ class PaymentReportRepository {
             },
           },
           {
-            admissionNo: {
-              contains: search,
-            },
+            academicRecords: { some: { admissionNo: { contains: search } } },
           },
         ],
       };
@@ -632,7 +725,7 @@ class PaymentReportRepository {
         where,
 
         include: {
-          student: true,
+          student: { include: { academicRecords: { where: {isCurrent:true}, select:{admissionNo:true}, take:1 } } },
 
           feeStructure: {
             include: {
@@ -705,7 +798,7 @@ class PaymentReportRepository {
 
     const payments =
       studentFeeIds.length > 0
-        ? await prisma.paymentReceipt.findMany({
+        ? await prisma.payment.findMany({
             where:
               paymentWhere,
 
@@ -719,8 +812,7 @@ class PaymentReportRepository {
               studentFeeId:
                 true,
               amount: true,
-              receiptNo:
-                true,
+              receipts: { orderBy: { issuedAt: "desc" }, take: 1, select: { receiptNo: true } },
               paymentDate:
                 true,
               paymentMethod:
@@ -797,9 +889,7 @@ class PaymentReportRepository {
         );
 
       const studentName =
-        `${fee.student?.firstName || ""} ${
-          fee.student?.lastName || ""
-        }`.trim();
+        fee.student?.name || "";
 
       if (
         !studentMap.has(
@@ -821,16 +911,14 @@ class PaymentReportRepository {
               "",
 
             admissionNo:
-              fee.student
-                ?.admissionNo ||
+              fee.student?.academicRecords[0]?.admissionNo ||
               "",
 
             invoiceNo:
               "",
 
             receiptNo:
-              feePayments[0]
-                ?.receiptNo ||
+              feePayments[0]?.receipts[0]?.receiptNo ||
               "",
 
             totalFee:
@@ -920,7 +1008,7 @@ class PaymentReportRepository {
             latestPayment.paymentDate;
 
           student.receiptNo =
-            latestPayment.receiptNo ||
+            latestPayment.receipts[0]?.receiptNo ||
             "";
 
           student.paymentMethod =

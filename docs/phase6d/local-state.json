@@ -1,0 +1,41 @@
+{
+  "configured": "school_saas",
+  "schemas": {
+    "school_saas": {
+      "visible": true,
+      "tableCount": 55,
+      "missing": [
+        "admissiondecision",
+        "assignmentinterval",
+        "attendancepolicy",
+        "employmentperiod",
+        "enrollmentplacement",
+        "feerefund",
+        "guardianchange",
+        "privatedocument",
+        "report",
+        "schoolholiday",
+        "subjectoffering",
+        "subscriptionchange",
+        "syllabusedition",
+        "syllabusprogress",
+        "timetableversion"
+      ],
+      "extra": [
+        "_prisma_migrations"
+      ],
+      "checks": 0,
+      "triggers": 0,
+      "migrations": [
+        [
+          "20260208124358_init_schema",
+          true,
+          false
+        ]
+      ]
+    },
+    "school_saas_v2": {
+      "visible": false
+    }
+  }
+}

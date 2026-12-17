@@ -1,3 +1,210 @@
+// ///////////////////////////////////////////////////////////////
+// // 🏫 SCHOOL
+// ///////////////////////////////////////////////////////////////
+
+// model School {
+//   id Int @id @default(autoincrement())
+
+//   name  String
+//   email String  @unique
+//   phone String?
+
+//   status SchoolStatus @default(PENDING)
+
+//   /////////////////////////////////////////////////////////////
+//   // RELATIONS
+//   /////////////////////////////////////////////////////////////
+
+//   users User[]
+
+//   teachers Teacher[]
+
+//   students Student[]
+
+//   parents Parent[]
+
+//   classes Class[]
+
+//   sections Section[]
+
+//   academicYears AcademicYear[]
+
+//   admissions Admission[]
+
+//   periods Period[]
+
+//   days Day[]
+
+//   timings SchoolTiming[]
+
+//   timetables Timetable[]
+
+//   exams   Exam[]
+//   reports Report[]
+
+//   feeHeads FeeHead[]
+
+//   feeStructures FeeStructure[]
+
+//   studentFees StudentFee[]
+
+//   // paymentReceipts     PaymentReceipt[]
+//   payments        Payment[]
+//   paymentReceipts PaymentReceipt[]
+//   refunds         Refund[]
+
+//   scholarships Scholarship[]
+
+//   studentScholarships StudentScholarship[]
+
+//   studentDiscounts StudentDiscount[]
+
+//   transportRoutes TransportRoute[]
+
+//   bookPackages BookPackage[]
+
+//   subscriptions SchoolSubscription[]
+
+//   academicRecords StudentAcademicRecord[]
+//   auditLogs       AuditLog[]
+
+//   studentAttendanceSessions StudentAttendanceSession[] @relation("SchoolStudentAttendanceSessions")
+
+//   employeeAttendances EmployeeAttendance[] @relation("SchoolEmployeeAttendances")
+//   lateFeeWaivers      LateFeeWaiver[]
+
+//   // Attendance module
+//   schoolHolidays   SchoolHoliday[]
+//   attendancePolicy AttendancePolicy?
+
+//   // Report branding (used in printed / exported reports)
+//   logo    String? @db.Text
+//   address String? @db.VarChar(500)
+//   /////////////////////////////////////////////////////////////
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // SCHOOL STATUS
+// ///////////////////////////////////////////////////////////////
+
+// enum SchoolStatus {
+//   PENDING
+//   ACTIVE
+//   BLOCKED
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // PLAN
+// ///////////////////////////////////////////////////////////////
+
+// model Plan {
+//   id Int @id @default(autoincrement())
+
+//   name String @unique
+
+//   price Float
+
+//   duration Int
+
+//   features Json
+
+//   subscriptions SchoolSubscription[]
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // SUBSCRIPTION
+// ///////////////////////////////////////////////////////////////
+
+// model SchoolSubscription {
+//   id Int @id @default(autoincrement())
+
+//   schoolId Int
+
+//   planId Int
+
+//   startDate DateTime
+
+//   endDate DateTime
+
+//   status SubscriptionStatus
+
+//   school School @relation(fields: [schoolId], references: [id])
+
+//   plan Plan @relation(fields: [planId], references: [id])
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum SubscriptionStatus {
+//   ACTIVE
+//   EXPIRED
+//   CANCELLED
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // SCHOOL REQUEST
+// ///////////////////////////////////////////////////////////////
+
+// model SchoolRequest {
+//   id Int @id @default(autoincrement())
+
+//   schoolName String
+
+//   email String
+
+//   phone String
+
+//   status RequestStatus @default(PENDING)
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum RequestStatus {
+//   PENDING
+//   APPROVED
+//   REJECTED
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // TRANSACTION
+// ///////////////////////////////////////////////////////////////
+
+// model Transaction {
+//   id Int @id @default(autoincrement())
+
+//   schoolId Int
+
+//   amount Float
+
+//   gateway String
+
+//   reference String
+
+//   status PaymentStatus
+
+//   createdAt DateTime @default(now())
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum PaymentStatus {
+//   SUCCESS
+//   FAILED
+//   PENDING
+// }
+
 ///////////////////////////////////////////////////////////////
 // 🏫 SCHOOL
 ///////////////////////////////////////////////////////////////
@@ -5,11 +212,31 @@
 model School {
   id Int @id @default(autoincrement())
 
+  // Login me use hoga (School Code + mobile/email + password), jaise DPS001
+  code String @unique
+
   name  String
   email String  @unique
   phone String?
 
-  status SchoolStatus @default(PENDING)
+  // Address (receipts / reports / invoices)
+  address String? @db.VarChar(500)
+  city    String?
+  state   String?
+  pincode String?
+
+  board String? // CBSE / ICSE / STATE
+  logo  String? @db.Text // file storage URL (base64 mat rakho)
+
+  // Optional: future subdomain / custom domain ke liye
+  slug     String? @unique
+  timezone String  @default("Asia/Kolkata")
+
+  status        SchoolStatus @default(PENDING)
+  blockedReason String?
+
+  // Super Admin jisne onboard kiya
+  createdById Int?
 
   /////////////////////////////////////////////////////////////
   // RELATIONS
@@ -48,7 +275,6 @@ model School {
 
   studentFees StudentFee[]
 
-  // paymentReceipts     PaymentReceipt[]
   payments        Payment[]
   paymentReceipts PaymentReceipt[]
   refunds         Refund[]
@@ -63,18 +289,63 @@ model School {
 
   bookPackages BookPackage[]
 
+  // SaaS billing
   subscriptions SchoolSubscription[]
+  transactions  SubscriptionTransaction[]
+  requests      SchoolRequest[]
 
   academicRecords StudentAcademicRecord[]
+  auditLogs       AuditLog[]
 
   studentAttendanceSessions StudentAttendanceSession[] @relation("SchoolStudentAttendanceSessions")
 
   employeeAttendances EmployeeAttendance[] @relation("SchoolEmployeeAttendances")
   lateFeeWaivers      LateFeeWaiver[]
+
+  // Attendance module
+  schoolHolidays   SchoolHoliday[]
+  attendancePolicy AttendancePolicy?
+
   /////////////////////////////////////////////////////////////
+
+  deletedAt DateTime? // soft delete
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  roles               Role[]
+  staff               Staff[]
+  designations        Designation[]
+  payrolls            Payroll[]
+  subscriptionChanges SubscriptionChange[]
+
+  createdBy User? @relation("createdSchools", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  grades Grade[]
+
+  subjects Subject[]
+
+  syllabuss Syllabus[]
+
+  feeRefunds FeeRefund[]
+
+  classTeachers ClassTeacher[]
+
+  teacherSubjects TeacherSubject[]
+
+  studentAttendanceRecords StudentAttendanceRecord[]
+
+  studentParents StudentParent[]
+
+  examSubjects ExamSubject[]
+
+  examMarks ExamMark[]
+
+  feeStructureItems FeeStructureItem[]
+
+  studentFeeItems StudentFeeItem[]
+
+  @@index([status])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -91,22 +362,7 @@ enum SchoolStatus {
 // PLAN
 ///////////////////////////////////////////////////////////////
 
-model Plan {
-  id Int @id @default(autoincrement())
 
-  name String @unique
-
-  price Float
-
-  duration Int
-
-  features Json
-
-  subscriptions SchoolSubscription[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
 
 ///////////////////////////////////////////////////////////////
 // SUBSCRIPTION
@@ -123,26 +379,43 @@ model SchoolSubscription {
 
   endDate DateTime
 
+  // Snapshot: plan price badalne par purana record sahi rahe
+  priceAtPurchase Decimal @db.Decimal(12, 2)
+  currency        String  @default("INR")
+
   status SubscriptionStatus
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   plan Plan @relation(fields: [planId], references: [id])
 
+  transactions SubscriptionTransaction[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  changesFrom SubscriptionChange[] @relation("SubscriptionChangeFrom")
+  changesTo   SubscriptionChange[] @relation("SubscriptionChangeTo")
+
+  @@unique([id, schoolId, planId])
+  @@unique([id, schoolId])
+  @@index([schoolId, status])
+  @@index([endDate])
+  @@index([schoolId, status, endDate])
 }
 
 ///////////////////////////////////////////////////////////////
 
 enum SubscriptionStatus {
+  TRIAL
+  PENDING_PAYMENT
   ACTIVE
   EXPIRED
   CANCELLED
 }
 
 ///////////////////////////////////////////////////////////////
-// SCHOOL REQUEST
+// SCHOOL REQUEST (lead / onboarding request)
 ///////////////////////////////////////////////////////////////
 
 model SchoolRequest {
@@ -154,10 +427,27 @@ model SchoolRequest {
 
   phone String
 
+  source String? // website / call / referral
+  notes  String?
+
   status RequestStatus @default(PENDING)
+
+  // Approve hone ke baad bana hua school
+  schoolId Int?
+  school   School? @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  // Super admin review info
+  reviewedById    Int?
+  reviewedAt      DateTime?
+  rejectionReason String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  reviewedBy User? @relation("reviewedRequests", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([email])
+  @@index([status])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -169,23 +459,43 @@ enum RequestStatus {
 }
 
 ///////////////////////////////////////////////////////////////
-// TRANSACTION
+// SUBSCRIPTION TRANSACTION (platform billing, NOT student fees)
 ///////////////////////////////////////////////////////////////
 
-model Transaction {
+model SubscriptionTransaction {
   id Int @id @default(autoincrement())
 
-  schoolId Int
+  schoolId       Int
+  subscriptionId Int?
 
-  amount Float
+  amount   Decimal @db.Decimal(12, 2)
+  currency String  @default("INR")
 
-  gateway String
+  // RAZORPAY / STRIPE / MANUAL (offline: reference = UTR / cheque no.)
+  gateway          String
+  reference        String
+  gatewayPaymentId String?
 
-  reference String
+  status PaymentStatus @default(PENDING)
 
-  status PaymentStatus
+  // Webhook debugging ke liye
+  rawPayload Json?
+
+  school       School              @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscription SchoolSubscription? @relation(fields: [subscriptionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  change SubscriptionChange?
+
+  // Webhook retry pe duplicate na bane (idempotency)
+  @@unique([gateway, reference])
+  @@unique([gateway, gatewayPaymentId])
+  @@unique([id, schoolId])
+  @@index([schoolId, status])
+  @@index([subscriptionId])
+  @@map("transaction")
 }
 
 ///////////////////////////////////////////////////////////////
@@ -194,4 +504,38 @@ enum PaymentStatus {
   SUCCESS
   FAILED
   PENDING
+  REFUNDED
+}
+
+model Plan {
+  id            Int                  @id @default(autoincrement())
+  name          String               @unique
+  price         Decimal              @db.Decimal(12, 2)
+  duration      Int?
+  features      Json
+  code          String?              @unique @db.VarChar(30)
+  description   String?              @db.VarChar(1000)
+  currency      String               @default("INR") @db.Char(3)
+  billingCycle  BillingCycle?
+  trialDays     Int                  @default(0)
+  studentLimit  Int?
+  teacherLimit  Int?
+  adminLimit    Int?
+  classLimit    Int?
+  storageLimit  Decimal?             @db.Decimal(12, 2)
+  isActive      Boolean              @default(true)
+  sortOrder     Int                  @default(0)
+  subscriptions SchoolSubscription[]
+  oldChanges    SubscriptionChange[] @relation("ChangeOldPlan")
+  newChanges    SubscriptionChange[] @relation("ChangeNewPlan")
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+  LIFETIME
 }

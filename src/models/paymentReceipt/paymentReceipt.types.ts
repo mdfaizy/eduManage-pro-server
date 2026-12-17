@@ -1,15 +1,11 @@
 import {
-  PaymentMethod,
-} from "@prisma/client";
-
+  PaymentReceiptStatus } from "../../generated/prisma/index.js";
 export interface CreatePaymentReceiptDTO {
   schoolId: number;
   paymentId: number;
-  studentFeeId: number;
-  amount: number;
-  paymentMethod: PaymentMethod;
-  transactionId?: string | null;
-  referenceNo?: string | null;
+  receiptNo: string;
+  issuedAt?: Date;
+  status?: PaymentReceiptStatus;
   receivedById?: number | null;
   receiptDate?: Date;
 }

@@ -1,11 +1,7 @@
-import { User } from "@prisma/client";
-
+import type { Principal } from "../models/auth/auth.repository.js";
 declare global {
   namespace Express {
-    interface Request {
-      user?: any; // simple for now
-    }
+    interface Request {user?: Principal}
   }
 }
-
 export {};

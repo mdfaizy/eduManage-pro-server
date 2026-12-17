@@ -2,11 +2,11 @@ import { Router } from "express";
 
 import {
   ReportsController,
-} from "./reports.controller";
+} from "./reports.controller.js";
 
 import {
   authMiddleware,
-} from "../../middlewares/auth";
+} from "../../middlewares/auth.js";
 
 const router =
   Router();

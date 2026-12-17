@@ -1,12 +1,9 @@
 import { Router } from "express";
-import { ClassTeacherController } from "./classTeacher.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./classTeacher.controller.js";
 const router = Router();
-const controller = new ClassTeacherController();
-router.post("/", authMiddleware, controller.assign);
-router.get("/", authMiddleware, controller.get);
-router.delete("/:id", authMiddleware, controller.remove);
-
-
+router.post("/", c.create);
+router.get("/", c.all);
+router.get("/history", c.history);
+router.patch("/:id", c.update);
+router.delete("/:id", c.remove);
 export default router;

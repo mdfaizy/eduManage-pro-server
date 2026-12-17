@@ -1,0 +1,18 @@
+{
+  "database": "school_saas_v2",
+  "columns": [
+    {
+      "fieldName": "changeType",
+      "definition": "enum('UPGRADE','DOWNGRADE','RENEWAL','TRIAL_CONVERSION')"
+    },
+    {
+      "fieldName": "status",
+      "definition": "enum('PENDING','SCHEDULED','COMPLETED','FAILED','CANCELLED')"
+    }
+  ],
+  "ticks": [
+    "2026-12-17T10:31:00.000Z",
+    "2026-12-17T10:32:00.000Z"
+  ],
+  "failures": 0
+}

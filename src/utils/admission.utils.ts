@@ -44,7 +44,7 @@ export async function checkSectionCapacity(sectionId: number) {
 
   if (!section) throw new Error("Section not found");
 
-  if (section.admissions.length >= section.capacity) {
+  if (section.capacity !== null && section.admissions.length >= section.capacity) {
     throw new Error("Section is full");
   }
 }

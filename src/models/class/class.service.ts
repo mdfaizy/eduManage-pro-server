@@ -1,154 +1,61 @@
-import { ClassRepository }
-from "./class.repository";
+import * as a from "../academic/core.js";
+import * as db from "./class.repository.js";
 
-export class ClassService {
-
-  private repo =
-    new ClassRepository();
-
-  // =========================================
-  // CREATE CLASS
-  // =========================================
-
- async createClass(
-  name: string,
-  schoolId: number,
-  maxStudents?: number,
-  description?: string,
-) {
-
-  if (!name) {
-
-    throw new Error(
-      "Class name required"
-    );
-  }
-
-  // =========================================
-  // CHECK DUPLICATE
-  // =========================================
-
-  const existing =
-    await this.repo.findByName(
-      name,
-      schoolId
-    );
-
-  if (existing) {
-
-    throw new Error(
-      "Class already exists"
-    );
-  }
-
-  return this.repo.create({
-    name,
-    schoolId,
-    maxStudents,
-    description,
-  });
+import { reserve } from "../plan/entitlements.js";
+export const input = a.named.extend({
+  displayOrder: a.z.number().int().min(0).max(2147483647).nullable().optional(),
+  maxStudents: a.id.nullable().optional(),
+});
+export async function create(c: a.Ctx, body: unknown) {
+  const data = input.parse(body);
+  await reserve(c.tx, c.schoolId, "class");
+  return a.log(
+    c,
+    "Class",
+    "create",
+    await c.tx.class.create({ data: { ...data, schoolId: c.schoolId } }),
+  );
 }
+export async function change(c: a.Ctx, id: number, body: unknown, action = "update") {
+  const old = await db.one(c, id);
 
-  // =========================================
-  // GET CLASSES
-  // =========================================
+  const data = input
+    .partial()
+    .parse(
+      action === "archive"
+        ? { isActive: false }
+        : action === "toggle"
+          ? { isActive: !old.isActive }
+          : body,
+    );
+  a.invalid(!Object.keys(data).length);
+  if (action === "archive" || (data.name && data.name !== old.name) || data.isActive === false)
+    a.conflict(await db.used(c, id));
 
-  async getClasses(
-    schoolId: number,
-    activeOnly?: boolean
-  ) {
-
-    return this.repo.findAll(
-      schoolId,
-      activeOnly
+  if (data.maxStudents != null) {
+    const n = await c.tx.studentAcademicRecord.count({
+      where: { schoolId: c.schoolId, classId: id, isCurrent: true },
+    });
+    a.conflict(data.maxStudents < n, "Capacity below enrollment");
+    a.conflict(
+      await c.tx.section.findFirst({
+        where: { schoolId: c.schoolId, classId: id, isActive: true, capacity: { gt: data.maxStudents } },
+      }),
+      "Section exceeds capacity",
     );
   }
-
-  // =========================================
-  // GET CLASS BY ID
-  // =========================================
-
-  async getClassById(
-    id: number,
-    schoolId: number
-  ) {
-
-    const existing =
-      await this.repo.findById(
-        id,
-        schoolId
-      );
-
-    if (!existing) {
-
-      throw new Error(
-        "Class not found"
-      );
-    }
-
-    return existing;
-  }
-
-  // =========================================
-  // UPDATE CLASS
-  // =========================================
-
-  async updateClass(
-    id: number,
-    schoolId: number,
-    data: {
-      name?: string;
-      description?: string;
-      maxStudents?: number;
-      isActive?: boolean;
-    }
-  ) {
-
-    const existing =
-      await this.repo.findById(
-        id,
-        schoolId
-      );
-
-    if (!existing) {
-
-      throw new Error(
-        "Class not found"
-      );
-    }
-
-    return this.repo.update(
-      id,
-      schoolId,
-      data
-    );
-  }
-
-  // =========================================
-  // DELETE CLASS
-  // =========================================
-
-  async deleteClass(
-    id: number,
-    schoolId: number
-  ) {
-
-    const existing =
-      await this.repo.findById(
-        id,
-        schoolId
-      );
-
-    if (!existing) {
-
-      throw new Error(
-        "Class not found"
-      );
-    }
-
-    return this.repo.delete(
-      id,
-      schoolId
-    );
-  }
+  return a.log(
+    c,
+    "Class",
+    action,
+    await c.tx.class.update({
+      where: { id, schoolId: c.schoolId },
+      data: {
+        ...data,
+        isDeleted: action === "archive",
+        archivedAt: action === "archive" ? new Date() : undefined,
+      },
+    }),
+    old,
+  );
 }

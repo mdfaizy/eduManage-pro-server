@@ -1,7 +1,8 @@
+import { logFailure } from "../../utils/diagnostics.js";
 import { Request, Response } from "express";
 import {
   ReportsService,
-} from "./reports.service";
+} from "./reports.service.js";
 
 export class ReportsController {
   // =====================================================
@@ -73,27 +74,10 @@ export class ReportsController {
       // DEBUG
       // -------------------------------------------------
 
-      console.log(
-        "================================="
-      );
 
-      console.log(
-        "PAYMENT REPORT CONTROLLER"
-      );
 
-      console.log(
-        "SCHOOL ID:",
-        schoolId
-      );
 
-      console.log(
-        "QUERY:",
-        query
-      );
 
-      console.log(
-        "================================="
-      );
 
       // -------------------------------------------------
       // SERVICE
@@ -116,10 +100,7 @@ export class ReportsController {
         data: report,
       });
     } catch (error: any) {
-      console.error(
-        "Payment Report Error:",
-        error
-      );
+      logFailure("Payment Report Error:", error);
 
       return res.status(500).json({
         success: false,

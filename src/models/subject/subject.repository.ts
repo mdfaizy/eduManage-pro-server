@@ -1,255 +1,61 @@
-// // subject.repository.ts
-// import prisma from "../../config/prisma";
+import * as a from "../academic/core.js";
 
-// export class SubjectRepository {
-
-// create(data: {
-//   name: string;
-//   code: string;
-//   schoolId: number;
-//   description?: string;
-// }) {
-//   return prisma.subject.create({
-//     data
-//   });
-// }
-
-//   existsByName(name: string, schoolId: number) {
-//     return prisma.subject.findFirst({
-//       where: { name, schoolId, isActive: true }
-//     });
-//   }
-
-//   findAll() {
-//     return prisma.subject.findMany({
-//       where: { isActive: true },
-//       orderBy: { name: "asc" }
-//     });
-//   }
-
-//   findBySchool(schoolId: number) {
-//     return prisma.subject.findMany({
-//       where: { schoolId },
-//       orderBy: { name: "asc" }
-//     });
-//   }
-
-//  update(
-//   id: number,
-//   data: {
-//     name?: string;
-//     description?: string;
-//   }
-// ) {
-//   return prisma.subject.update({
-//     where: { id },
-//     data,
-//   });
-// }
-//  findById(id: number) {
-//     return prisma.subject.findUnique({ where: { id } });
-//   }
-//   toggle(id: number, isActive: boolean) {
-//     return prisma.subject.update({
-//       where: { id },
-//       data: { isActive }
-//     });
-//   }
-// }
-
-
-// import prisma from "../../config/prisma";
-
-// export class SubjectRepository {
-
-//   /* =========================================
-//      CREATE
-//   ========================================= */
-//   create(data: {
-//     name: string;
-//     code: string;
-//     schoolId: number;
-//     description?: string;
-//   }) {
-//     return prisma.subject.create({
-//       data,
-//     });
-//   }
-
-//   /* =========================================
-//      CHECK EXISTS
-//   ========================================= */
-//   existsByName(name: string, schoolId: number) {
-//     return prisma.subject.findFirst({
-//       where: {
-//         schoolId,
-//         isActive: true,
-//         name: {
-//           equals: name,
-//           mode: "insensitive",
-//         },
-//       },
-//     });
-//   }
-
-//   /* =========================================
-//      GET ALL
-//   ========================================= */
-//   findAll() {
-//     return prisma.subject.findMany({
-//       where: {
-//         isActive: true,
-//       },
-//       orderBy: {
-//         name: "asc",
-//       },
-//     });
-//   }
-
-//   /* =========================================
-//      GET BY SCHOOL
-//   ========================================= */
-//   findBySchool(schoolId: number) {
-//     return prisma.subject.findMany({
-//       where: {
-//         schoolId,
-//         isActive: true,
-//       },
-//       orderBy: {
-//         name: "asc",
-//       },
-//     });
-//   }
-
-//   /* =========================================
-//      GET BY ID
-//   ========================================= */
-//   findById(id: number) {
-//     return prisma.subject.findUnique({
-//       where: { id },
-//     });
-//   }
-
-//   /* =========================================
-//      UPDATE
-//   ========================================= */
-//   update(
-//     id: number,
-//     data: {
-//       name?: string;
-//       description?: string;
-//     }
-//   ) {
-//     return prisma.subject.update({
-//       where: { id },
-//       data,
-//     });
-//   }
-
-//   /* =========================================
-//      TOGGLE ACTIVE
-//   ========================================= */
-//   toggle(id: number, isActive: boolean) {
-//     return prisma.subject.update({
-//       where: { id },
-//       data: { isActive },
-//     });
-//   }
-// }
-
-
-import prisma from "../../config/prisma";
-
-export class SubjectRepository {
-
-  /* =========================================
-     CREATE
-  ========================================= */
-  create(data: {
-    name: string;
-    code: string;
-    schoolId: number;
-    description?: string;
-  }) {
-    return prisma.subject.create({
-      data,
-    });
-  }
-
-  /* =========================================
-     CHECK EXISTS
-  ========================================= */
-  existsByName(name: string, schoolId: number) {
-    return prisma.subject.findFirst({
-      where: {
-        schoolId,
-        isActive: true,
-        name,
+export const where = (schoolId: number, id?: number) => ({ schoolId, id });
+export function visible(c: a.Ctx) {
+  if (a.teacher(c))
+    return {
+      isActive: true,
+      teacherSubjects: {
+        some: {
+          schoolId: c.schoolId,
+          yearRecord: { isActive: true },
+          teacher: { ...a.employed(c.schoolId), userId: c.userId },
+        },
       },
-    });
-  }
-
-  /* =========================================
-     GET ALL
-  ========================================= */
-  findAll() {
-    return prisma.subject.findMany({
-      where: {
-        isActive: true,
+    };
+  if (a.family(c))
+    return {
+      isActive: true,
+      syllabi: {
+        some: {
+          schoolId: c.schoolId,
+          editions: {
+            some: { schoolId: c.schoolId, status: "PUBLISHED" as const, year: { isActive: true } },
+          },
+          isDeleted: false,
+          class: {
+            isActive: true,
+            isDeleted: false,
+            academicRecords: {
+              some: {
+                schoolId: c.schoolId,
+                isCurrent: true,
+                status: "ACTIVE" as const,
+                academicYear: { isActive: true },
+                student: a.student(c),
+              },
+            },
+          },
+        },
       },
-      orderBy: {
-        name: "asc",
-      },
-    });
-  }
+    };
+  return {};
+}
+export async function one(c: a.Ctx, id: number) {
+  return a.requireRow(
+    await c.tx.subject.findFirst({ where: { ...where(c.schoolId, id), ...visible(c) } }),
+  );
+}
+export async function used(c: a.Ctx, id: number) {
+  const record = a.requireRow(
+    await c.tx.subject.findFirst({ where: where(c.schoolId, id), select: { _count: true } }),
+  );
+  return a.occupied(record._count);
+}
 
-  /* =========================================
-     GET BY SCHOOL
-  ========================================= */
-  findBySchool(schoolId: number) {
-    return prisma.subject.findMany({
-      where: {
-        schoolId,
-        isActive: true,
-      },
-      orderBy: {
-        name: "asc",
-      },
-    });
-  }
-
-  /* =========================================
-     GET BY ID
-  ========================================= */
-  findById(id: number) {
-    return prisma.subject.findUnique({
-      where: { id },
-    });
-  }
-
-  /* =========================================
-     UPDATE
-  ========================================= */
-  update(
-    id: number,
-    data: {
-      name?: string;
-      description?: string;
-    }
-  ) {
-    return prisma.subject.update({
-      where: { id },
-      data,
-    });
-  }
-
-  /* =========================================
-     TOGGLE ACTIVE
-  ========================================= */
-  toggle(id: number, isActive: boolean) {
-    return prisma.subject.update({
-      where: { id },
-      data: { isActive },
-    });
-  }
+export function marks(data: { maxMarks?: number | null; passMarks?: number | null }) {
+  a.invalid(
+    data.passMarks != null && (data.maxMarks == null || data.passMarks > data.maxMarks),
+    "Invalid marks",
+  );
 }

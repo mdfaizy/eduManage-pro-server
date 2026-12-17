@@ -1,19 +1,24 @@
-import prisma from "../../config/prisma";
+import * as a from "../academic/core.js";
 
-export const createDayRepo = async (data: any) => {
-  return prisma.day.create({ data });
-};
-
-export const getDaysBySchoolRepo = async (schoolId: number) => {
-  return prisma.day.findMany({
-    where: { schoolId, isActive: true },
-    orderBy: { order: "asc" },
-  });
-};
-
-export const getDayByIdRepo = async (dayId: number) => {
-  return prisma.day.findUnique({
-    where: { id: dayId },
-    select: { maxPeriods: true },
-  });
-};
+export const days = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+export async function off(c: a.Ctx) {
+  const policy = await c.tx.attendancePolicy.findFirst({ where: { schoolId: c.schoolId } });
+  return new Set(
+    policy?.weeklyOffDays
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
+  );
+}
+export function working(offDays: Set<string>, day: { name: string; isActive: boolean }) {
+  const n = days.findIndex((d) => d.toLowerCase() === day.name.toLowerCase());
+  return day.isActive && n >= 0 && !offDays.has(String(n));
+}

@@ -1,5 +1,7 @@
+import { logFailure } from "../../utils/diagnostics.js";
 import { Request, Response } from "express";
-import { PaymentService } from "./payment.service";
+import { PaymentService } from "./payment.service.js";
+import paymentReportService from "../paymentReport/paymentReport.service.js";
 const paymentService = new PaymentService();
 export class PaymentController {
   // =====================================================
@@ -7,12 +9,9 @@ export class PaymentController {
   // =====================================================
   static async createPayment(req: Request, res: Response) {
     try {
-      console.log("PAYMENT USER:", req.user);
       // ✅ correct
       const userId = req.user?.userId;
       const schoolId = req.user?.schoolId;
-      console.log("USER ID:", userId);
-      console.log("SCHOOL ID:", schoolId);
      if (!userId || !schoolId) {
       return res.status(401).json({ error: "Unauthorized" });
     }
@@ -39,6 +38,10 @@ static async getPayments(req: Request, res: Response) {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
+    const fee = req.query.studentFeeId;
+    if (fee !== undefined && (typeof fee !== "string" || !/^[1-9]\d*$/.test(fee) || Number(fee) > 2147483647)) {
+      return res.status(400).json({ error: "Invalid student fee ID" });
+    }
     const payments = await paymentService.getPayments(schoolId, req.query);
     return res.json(payments);
   } catch (error: any) {
@@ -58,7 +61,7 @@ static async getPaymentReport(req: Request, res: Response) {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const report = await paymentService.getPaymentReport(schoolId, req.query);
+    const report = await paymentReportService .getPaymentReport(schoolId, req.query);
     return res.json(report);
   } catch (error: any) {
     return res.status(500).json({ error: error.message || "Failed to fetch payment report" });
@@ -76,32 +79,15 @@ static async getPaymentSummary(req: Request, res: Response) {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const summary = await paymentService.getPaymentSummary(schoolId, req.query);
+    const summary = await paymentReportService .getPaymentSummary(schoolId, req.query);
     return res.json(summary);
   } catch (error: any) {
     return res.status(500).json({ error: error.message });
   }
 }
-
   // =====================================================
   // STATS
   // =====================================================
-// static async getPaymentStats(req: Request, res: Response) {
-//   try {
-//     const schoolId = req.user?.schoolId;
-
-//     if (!schoolId) {
-//       return res.status(401).json({ error: "Unauthorized" });
-//     }
-
-//     const academicYearId = req.query.academicYearId ? Number(req.query.academicYearId) : undefined;
-//     const stats = await paymentService.getPaymentStats(schoolId, academicYearId);
-
-//     return res.json(stats);
-//   } catch (error: any) {
-//     return res.status(500).json({ error: error.message });
-//   }
-// }
 static async getPaymentStats(req: Request, res: Response) {
   try {
     const schoolId = req.user?.schoolId;
@@ -117,7 +103,7 @@ static async getPaymentStats(req: Request, res: Response) {
       ? Number(req.query.academicYearId)
       : undefined;
 
-    const stats = await paymentService.getPaymentStats(
+    const stats = await paymentReportService .getPaymentStats(
       schoolId,
       academicYearId
     );
@@ -146,7 +132,7 @@ static async getPaymentAnalytics(req: Request, res: Response) {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const analytics = await paymentService.getPaymentAnalytics(schoolId, req.query);
+    const analytics = await paymentReportService .getPaymentAnalytics(schoolId, req.query);
     return res.json(analytics);
   } catch (error: any) {
     return res.status(400).json({ error: error.message });
@@ -295,7 +281,7 @@ static async getPaymentById(req: Request, res: Response) {
 
       return res.status(200).json({ success: true, data: refunds });
     } catch (error: any) {
-      console.error("Get Payment Refunds Error:", error);
+      logFailure("Get Payment Refunds Error:", error);
       return res.status(400).json({
         success: false,
         message: error?.message || "Failed to get payment refunds",
@@ -357,7 +343,7 @@ static async getPaymentById(req: Request, res: Response) {
         data: result,
       });
     } catch (error: any) {
-      console.error("Cancel Payment Error:", error);
+      logFailure("Cancel Payment Error:", error);
       return res.status(400).json({
         success: false,
         message: error?.message || "Payment cancellation failed",

@@ -1,53 +1,108 @@
-///////////////////////////////////////////////////////////////
-// 🔐 AUTH & RBAC
-///////////////////////////////////////////////////////////////
-
 model User {
-  id       Int    @id @default(autoincrement())
-  name     String
-  email    String @unique
-  password String
+  employmentPeriodActions EmploymentPeriod[] @relation("EmploymentPeriod_actor")
 
-  isActive      Boolean    @default(true)
-  isDeleted     Boolean    @default(false)
-  emailVerified Boolean    @default(false)
-  schoolId      Int?
+  guardianChangeActions GuardianChange[] @relation("GuardianChange_actor")
+
+  admissionDecisionActions AdmissionDecision[] @relation("AdmissionDecision_actor")
+
+  enrollmentPlacementActions EnrollmentPlacement[] @relation("EnrollmentPlacement_actor")
+
+  privateDocumentActions PrivateDocument[] @relation("PrivateDocument_actor")
+
+  suspendedAt DateTime?
+
+  endedPeriods EmploymentPeriod[] @relation("EmploymentPeriod_endedBy")
+
+  endedPlacements EnrollmentPlacement[] @relation("EnrollmentPlacement_endedBy")
+
+  verifiedDocuments PrivateDocument[] @relation("PrivateDocument_verifiedBy")
+
+  yearChanges AcademicYear[] @relation("AcademicYear_changedBy")
+
+  publishedEditions SyllabusEdition[] @relation("SyllabusEdition_publishedBy")
+
+  publishedSchedules TimetableVersion[] @relation("TimetableVersion_publishedBy")
+
+  id Int @id @default(autoincrement())
+
+  name String
+
+  // Mobile primary identity hai. Migration: pehle nullable, backfill, phir required.
+  mobile String?
+  // Optional: students / parents ke paas email na bhi ho
+  email  String?
+
+  // bcrypt/argon2 HASH, raw password kabhi nahi
+  password           String
+  mustChangePassword Boolean @default(false)
+
+  isActive      Boolean @default(true)
+  isDeleted     Boolean @default(false)
+  emailVerified Boolean @default(false)
+
+  // Brute-force protection
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+
+  createdById Int?
+
+  schoolId Int?
+
   /////////////////////////////////////////////////////////////
   // RELATIONS
   /////////////////////////////////////////////////////////////
-  school        School?    @relation(fields: [schoolId], references: [id])
-  teacher       Teacher?
-  student       Student?
-  parent        Parent?
-  roles         UserRole[]
-  tokens        Token[]
-  // reports Report[]  
-  // userPermissions UserPermission[]
-  // paymentReceipts PaymentReceipt[]
-  // markedAttendances StudentAttendanceSession[]
-  // employeeAttendanceRecords EmployeeAttendance[]
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  reports Report[]
+  teacher Teacher?
+  student Student?
+  parent  Parent?
 
+  roles           UserRole[]
   userPermissions UserPermission[]
+  tokens          Token[]
 
-  // paymentReceipts PaymentReceipt[]
+  reports   Report[]
+  auditLogs AuditLog[]
 
-  // paymentsCollected Payment[]
-  // refundsProcessed Refund[]
-
-  paymentReceipts PaymentReceipt[] @relation("PaymentReceiptReceivedBy")
-
-  paymentsCollected Payment[] @relation("PaymentCollectedBy")
-
-  refundsProcessed Refund[] @relation("RefundProcessedBy")
+  paymentReceipts   PaymentReceipt[] @relation("PaymentReceiptReceivedBy")
+  paymentsCollected Payment[]        @relation("PaymentCollectedBy")
+  refundsProcessed  Refund[]         @relation("RefundProcessedBy")
 
   markedAttendances         StudentAttendanceSession[]
   employeeAttendanceRecords EmployeeAttendance[]
   lateFeeWaiversProcessed   LateFeeWaiver[]
+
   /////////////////////////////////////////////////////////////
-  createdAt                 DateTime                   @default(now())
-  updatedAt                 DateTime                   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  staff Staff?
+
+  createdBy User? @relation("createdUsers", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  createdUsers User[] @relation("createdUsers")
+
+  createdSchools School[] @relation("createdSchools")
+
+  reviewedRequests SchoolRequest[] @relation("reviewedRequests")
+
+  requestedChanges SubscriptionChange[] @relation("requestedChanges")
+
+  createdHolidays SchoolHoliday[] @relation("createdHolidays")
+
+  updatedSessions StudentAttendanceSession[] @relation("updatedSessions")
+
+  createdFeeRefunds FeeRefund[] @relation("createdFeeRefunds")
+
+  // Same mobile/email alag schools me allowed, ek school me nahi.
+  // NOTE: schoolId = NULL (Super Admin) pe Postgres unique nahi lagata,
+  // uske liye migration SQL me partial unique index lagao.
+  @@unique([schoolId, mobile])
+  @@unique([schoolId, email])
+  @@unique([id, schoolId])
+  @@index([schoolId, isActive])
+  @@index([mobile])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -55,11 +110,17 @@ model User {
 model Role {
   id Int @id @default(autoincrement())
 
-  name String
+  name        String
+  description String?
 
+  // null = system/global role (SUPER_ADMIN, SCHOOL_ADMIN, ...)
   schoolId Int?
+  school   School? @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  profileType String?
+  // System role: school delete/edit nahi kar sakta
+  isSystem Boolean @default(false)
+
+  profileType String? // TEACHER / STUDENT / PARENT / STAFF
 
   users UserRole[]
 
@@ -68,7 +129,9 @@ model Role {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // NOTE: schoolId = NULL pe unique kaam nahi karta, partial index lagao
   @@unique([name, schoolId])
+  @@index([schoolId])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -76,7 +139,7 @@ model Role {
 model Permission {
   id Int @id @default(autoincrement())
 
-  key String @unique
+  key String @unique // e.g. "fees.collect", "student.create"
 
   description String?
 
@@ -95,14 +158,16 @@ model UserRole {
 
   roleId Int
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  role Role @relation(fields: [roleId], references: [id])
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([userId, roleId])
+  @@index([roleId])
 }
 
 ///////////////////////////////////////////////////////////////
+// Per-user override: granted=false se role ki permission hata sakte ho
 
 model UserPermission {
   id Int @id @default(autoincrement())
@@ -113,11 +178,12 @@ model UserPermission {
 
   granted Boolean @default(true)
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  permission Permission @relation(fields: [permissionId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@unique([userId, permissionId])
+  @@index([permissionId])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -127,14 +193,17 @@ model RolePermission {
 
   permissionId Int
 
-  role Role @relation(fields: [roleId], references: [id])
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
-  permission Permission @relation(fields: [permissionId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
+  @@index([permissionId])
 }
 
 ///////////////////////////////////////////////////////////////
+// TOKENS (refresh / reset / verify). Sirf hash store hota hai.
+// ACCESS token JWT hi rakho (stateless), DB me store karna zaroori nahi.
 
 model Token {
   id        Int       @id @default(autoincrement())
@@ -150,6 +219,7 @@ model Token {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type])
+  @@index([expiresAt])
 }
 
 ///////////////////////////////////////////////////////////////

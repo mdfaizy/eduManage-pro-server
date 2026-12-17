@@ -27,15 +27,18 @@ model Exam {
   // RELATIONS
   // =====================================
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  section Section? @relation(fields: [sectionId], references: [id])
+  section Section? @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
 
   subjects ExamSubject[]
+
+  @@unique([id, schoolId])
+  @@index([schoolId, academicYearId, classId])
 }
 
 /////////////////////////////
@@ -63,9 +66,9 @@ model ExamSubject {
   // RELATIONS
   // =====================================
 
-  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  exam Exam @relation(fields: [examId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  subject Subject @relation(fields: [subjectId], references: [id])
+  subject Subject @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   marks ExamMark[]
 
@@ -73,7 +76,12 @@ model ExamSubject {
   // UNIQUE
   // =====================================
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([examId, subjectId])
+  @@unique([id, schoolId])
 }
 
 /////////////////////////////
@@ -99,13 +107,17 @@ model ExamMark {
   // RELATIONS
   // =====================================
 
-  examSubject ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
+  examSubject ExamSubject @relation(fields: [examSubjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   // =====================================
   // UNIQUE
   // =====================================
+
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([examSubjectId, studentId])
 }

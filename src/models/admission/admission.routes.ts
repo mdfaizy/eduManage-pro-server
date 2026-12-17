@@ -1,70 +1,20 @@
-// import { Router } from "express";
-// import AdmissionController from "./admission.controller.js";
-// import { authMiddleware } from "../../middlewares/auth.js";
-
-// const router = Router();
-
-// router.post("/", authMiddleware, (req, res) =>
-//   AdmissionController.apply(req, res)
-// );
-
-// router.get("/", authMiddleware, (req, res) =>
-//   AdmissionController.list(req, res)
-// );
-// router.get("/:id", authMiddleware, (req, res) =>
-//   AdmissionController.view(req, res)
-// );
-// router.patch("/:id", authMiddleware, (req, res) =>
-//   AdmissionController.update(req, res)
-// );
-// router.patch("/:id/approve", authMiddleware, (req, res) =>
-//   AdmissionController.approve(req, res)
-// );
-
-// router.patch("/:id/reject", authMiddleware, (req, res) =>
-//   AdmissionController.reject(req, res)
-// );
-
-// export default router;
-
 import { Router } from "express";
-
-import AdmissionController
-from "./admission.controller.js";
-
-import { authMiddleware }
-from "../../middlewares/auth.js";
-
+import * as c from "./admission.controller.js";
 const router = Router();
-
-router.post(
-  "/",
-  authMiddleware,
-  (req, res) =>
-    AdmissionController.apply(req, res)
-);
-
-router.get(
-  "/",
-  authMiddleware,
-  (req, res) =>
-    AdmissionController.list(req, res)
-);
-router.get(
-  "/reports",
-  authMiddleware,
-  (req, res) =>
-    AdmissionController.reports(req, res)
-);
-router.get( "/:id", authMiddleware, (req, res) => AdmissionController.view(req, res) );
-router.patch( "/:id", authMiddleware, (req, res) => AdmissionController.update(req, res) );
-router.patch(
-  "/:id/approve",
-  authMiddleware,
-  (req, res) =>
-    AdmissionController.approve(req, res)
-);
-
-router.patch( "/:id/reject", authMiddleware, (req, res) => AdmissionController.reject(req, res) );
-
+router.post("/", c.create);
+router.get("/export", c.csv);
+router.get("/", c.all);
+router.get("/reports", c.reports);
+router.get("/:id", c.one);
+router.patch("/:id", c.update);
+router.patch("/:id/approve", c.approve);
+router.patch("/:id/reject", c.reject);
+router.patch("/:id/cancel", c.cancel);
+router.post("/:id/enroll", c.enroll);
+router.post("/import", c.upload);
+router.patch("/:id/submit", c.submit);
+router.patch("/:id/review", c.review);
+router.patch("/:id/waitlist", c.waitlist);
+router.patch("/:id/verify", c.verify);
+router.get("/:id/history", c.history);
 export default router;

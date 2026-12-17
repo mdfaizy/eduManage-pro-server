@@ -1,0 +1,15 @@
+import { Router } from "express";
+import * as c from "./staff.controller.js";
+const router = Router();
+router.post("/", c.create);
+router.post("/import", c.upload);
+router.get("/export", c.download);
+router.get("/", c.all);
+router.get("/:id", c.one);
+router.patch("/:id", c.update);
+router.patch("/:id/status", c.status);
+router.post("/:id/invite", c.invite);
+router.get("/:id/history", c.history);
+router.patch("/:id/access", c.access);
+router.patch("/:id/rejoin", c.rejoin);
+export default router;

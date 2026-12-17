@@ -286,11 +286,9 @@ class StudentDiscountService {
 
     return discount;
   }
-
   // =====================================
   // GET ALL
   // =====================================
-
   async getAll(
     schoolId: number
   ) {
@@ -298,11 +296,9 @@ class StudentDiscountService {
       schoolId
     );
   }
-
   // =====================================
   // GET ONE
   // =====================================
-
   async getOne(
     id: number,
     schoolId: number
@@ -321,7 +317,6 @@ class StudentDiscountService {
 
     return record;
   }
-
   // =====================================
   // UPDATE
   // =====================================
@@ -707,203 +702,9 @@ class StudentDiscountService {
       Number(schoolId)
     );
   }
-
   // =====================================
   // BULK UPDATE + CREATE
   // =====================================
-
-// async bulkUpdate(
-//   schoolId: number,
-//   studentId: number,
-//   discounts: any[]
-// ) {
-//   // =====================================
-//   // STUDENT CHECK
-//   // =====================================
-
-//   const student =
-//     await repo.getStudentInSchool(
-//       studentId,
-//       schoolId
-//     );
-
-//   if (!student) {
-//     throw new Error(
-//       "Student not found."
-//     );
-//   }
-
-//   // =====================================
-//   // EMPTY CHECK
-//   // =====================================
-
-//   if (
-//     !Array.isArray(discounts) ||
-//     discounts.length === 0
-//   ) {
-//     throw new Error(
-//       "At least one discount is required."
-//     );
-//   }
-
-//   // =====================================
-//   // VALIDATE EACH ROW
-//   // =====================================
-
-//   for (const discount of discounts) {
-//     const amount =
-//       Number(discount.amount);
-
-//     if (
-//       !Number.isFinite(amount) ||
-//       amount < 0
-//     ) {
-//       throw new Error(
-//         "Discount amount must be a valid positive number."
-//       );
-//     }
-
-//     if (!discount.feeHeadId) {
-//       throw new Error(
-//         "Fee head is required."
-//       );
-//     }
-
-//     if (!discount.type) {
-//       throw new Error(
-//         "Discount type is required."
-//       );
-//     }
-
-//     if (!discount.applyType) {
-//       throw new Error(
-//         "Discount apply type is required."
-//       );
-//     }
-
-//     if (
-//       ![
-//         "FIXED",
-//         "PERCENTAGE",
-//       ].includes(discount.type)
-//     ) {
-//       throw new Error(
-//         "Invalid discount type."
-//       );
-//     }
-
-//     if (
-//       ![
-//         "ONE_TIME",
-//         "MONTHLY",
-//         "YEARLY",
-//       ].includes(discount.applyType)
-//     ) {
-//       throw new Error(
-//         "Invalid discount apply type."
-//       );
-//     }
-
-//     if (
-//       discount.type === "PERCENTAGE" &&
-//       amount > 100
-//     ) {
-//       throw new Error(
-//         "Percentage discount cannot exceed 100%."
-//       );
-//     }
-
-//     // =====================================
-//     // MONTHLY VALIDATION
-//     // =====================================
-
-//     if (
-//       discount.applyType === "MONTHLY"
-//     ) {
-//       const startMonth =
-//         Number(discount.startMonth);
-
-//       const endMonth =
-//         Number(discount.endMonth);
-
-//       if (
-//         !Number.isInteger(startMonth) ||
-//         !Number.isInteger(endMonth)
-//       ) {
-//         throw new Error(
-//           "Start month and End month are required for monthly discount."
-//         );
-//       }
-
-//       if (
-//         startMonth < 1 ||
-//         startMonth > 12 ||
-//         endMonth < 1 ||
-//         endMonth > 12
-//       ) {
-//         throw new Error(
-//           "Month must be between 1 and 12."
-//         );
-//       }
-
-//       if (
-//         startMonth > endMonth
-//       ) {
-//         throw new Error(
-//           "Start month cannot be greater than End month."
-//         );
-//       }
-//     }
-//   }
-
-//   // =====================================
-//   // AFFECTED FEE HEAD IDS
-//   // =====================================
-
-//   const affectedFeeHeadIds = [
-//     ...new Set(
-//       discounts
-//         .map(
-//           (discount: any) =>
-//             Number(discount.feeHeadId)
-//         )
-//         .filter(
-//           (id: number) =>
-//             Number.isInteger(id) &&
-//             id > 0
-//         )
-//     ),
-//   ];
-
-//   // =====================================
-//   // SAVE DISCOUNTS
-//   // =====================================
-
-//   const result =
-//     await repo.bulkUpdate(
-//       schoolId,
-//       studentId,
-//       discounts
-//     );
-
-//   // =====================================
-//   // RECALCULATE EXISTING PENDING FEES
-//   // =====================================
-
-//   if (
-//     affectedFeeHeadIds.length > 0
-//   ) {
-//     await recalculatePendingFees(
-//       studentId,
-//       {
-//         onlyFeeHeadIds:
-//           affectedFeeHeadIds,
-//       }
-//     );
-//   }
-
-//   return result;
-// }
 
 async bulkUpdate(
   schoolId: number,

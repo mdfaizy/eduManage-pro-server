@@ -1,228 +1,44 @@
-// // subject.service.ts
-// import { SubjectRepository } from "./subject.repository";
-// import { generateSubjectCode } from "../../utils/subjectCode";
+import * as a from "../academic/core.js";
+import * as db from "./subject.repository.js";
 
-// export class SubjectService {
-//   private repo = new SubjectRepository();
+import { input } from "./subject.validation.js";
+export async function create(c: a.Ctx, body: unknown) {
+  const data = input.parse(body);
+  db.marks(data);
+  return a.log(
+    c,
+    "Subject",
+    "create",
+    await c.tx.subject.create({ data: { ...data, schoolId: c.schoolId } }),
+  );
+}
+export async function change(c: a.Ctx, id: number, body: unknown, action = "update") {
+  const old = await db.one(c, id);
 
-// async createSubject(
-//   payload: {
-//     name: string;
-//     description?: string;
-//   },
-//   role: string,
-//   schoolId: number
-// ) {
-//   const { name, description } = payload;
-
-//   if (!schoolId) throw new Error("SchoolId is required");
-
-//   const exists = await this.repo.existsByName(name, schoolId);
-//   if (exists) throw new Error("Subject already exists");
-
-//   const code = generateSubjectCode(name, schoolId);
-
-//   return this.repo.create({
-//     name,
-//     code,
-//     schoolId,
-//     description,
-//   });
-// }
-//   async getAllSubjects(role: string, schoolId: number) {
-//     if (role === "SUPER_ADMIN") {
-//       return this.repo.findAll();
-//     }
-//     return this.repo.findBySchool(schoolId);
-//   }
-
-// async updateSubject(
-//   id: number,
-//   payload: {
-//     name?: string;
-//     description?: string;
-//   },
-//   role: string
-// ) {
-//   return this.repo.update(id, payload);
-// }
-
-//   async toggleSubject(id: number, role: string) {
-
-//     const subject = await this.repo.findById(id);
-//     if (!subject) throw new Error("Subject not found");
-
-//     return this.repo.toggle(id, !subject.isActive);
-//   }
-//   async getSubjectById(id: number, role: string, schoolId: number) {
-//   const subject = await this.repo.findById(id);
-//   if (!subject) throw new Error("Subject not found");
-
-//   return subject;
-// }
-
-// }
-
-
-import { SubjectRepository } from "./subject.repository";
-import { generateSubjectCode } from "../../utils/subjectCode";
-
-export class SubjectService {
-
-  private repo = new SubjectRepository();
-
-  /* =========================================
-     CREATE SUBJECT
-  ========================================= */
-  async createSubject(
-    payload: {
-      name: string;
-      description?: string;
-    },
-    role: string,
-    schoolId: number
-  ) {
-
-    const { name, description } = payload;
-
-    if (!schoolId) {
-      throw new Error("School id is required");
-    }
-
-    const exists = await this.repo.existsByName(
-      name,
-      schoolId
+  const data = input
+    .partial()
+    .parse(
+      action === "archive"
+        ? { isActive: false }
+        : action === "toggle"
+          ? { isActive: !old.isActive }
+          : body,
     );
+  a.invalid(!Object.keys(data).length);
+  if (
+    action === "archive" ||
+    (data.name && data.name !== old.name) ||
+    data.isActive === false ||
+    (data.code && data.code !== old.code)
+  )
+    a.conflict(await db.used(c, id));
+  db.marks({ ...old, ...data });
 
-    if (exists) {
-      throw new Error("Subject already exists");
-    }
-
-    const code = generateSubjectCode(
-      name,
-      schoolId
-    );
-
-    return this.repo.create({
-      name,
-      code,
-      schoolId,
-      description,
-    });
-  }
-
-  /* =========================================
-     GET ALL SUBJECTS
-  ========================================= */
-  async getAllSubjects(
-    role: string,
-    schoolId: number
-  ) {
-
-    if (role === "SUPER_ADMIN") {
-      return this.repo.findAll();
-    }
-
-    return this.repo.findBySchool(schoolId);
-  }
-
-  /* =========================================
-     GET SUBJECT BY ID
-  ========================================= */
-  async getSubjectById(
-    id: number,
-    role: string,
-    schoolId: number
-  ) {
-
-    const subject = await this.repo.findById(id);
-
-    if (!subject) {
-      throw new Error("Subject not found");
-    }
-
-    if (
-      role !== "SUPER_ADMIN" &&
-      subject.schoolId !== schoolId
-    ) {
-      throw new Error("Unauthorized access");
-    }
-
-    return subject;
-  }
-
-  /* =========================================
-     UPDATE SUBJECT
-  ========================================= */
-  async updateSubject(
-    id: number,
-    payload: {
-      name?: string;
-      description?: string;
-    },
-    role: string,
-    schoolId: number
-  ) {
-
-    const subject = await this.repo.findById(id);
-
-    if (!subject) {
-      throw new Error("Subject not found");
-    }
-
-    if (
-      role !== "SUPER_ADMIN" &&
-      subject.schoolId !== schoolId
-    ) {
-      throw new Error("Unauthorized access");
-    }
-
-    if (payload.name) {
-
-      const exists =
-        await this.repo.existsByName(
-          payload.name,
-          schoolId
-        );
-
-      if (
-        exists &&
-        exists.id !== id
-      ) {
-        throw new Error(
-          "Subject already exists"
-        );
-      }
-    }
-
-    return this.repo.update(id, payload);
-  }
-
-  /* =========================================
-     TOGGLE SUBJECT
-  ========================================= */
-  async toggleSubject(
-    id: number,
-    role: string,
-    schoolId: number
-  ) {
-
-    const subject = await this.repo.findById(id);
-
-    if (!subject) {
-      throw new Error("Subject not found");
-    }
-
-    if (
-      role !== "SUPER_ADMIN" &&
-      subject.schoolId !== schoolId
-    ) {
-      throw new Error("Unauthorized access");
-    }
-
-    return this.repo.toggle(
-      id,
-      !subject.isActive
-    );
-  }
+  return a.log(
+    c,
+    "Subject",
+    action,
+    await c.tx.subject.update({ where: { id, schoolId: c.schoolId }, data: data }),
+    old,
+  );
 }

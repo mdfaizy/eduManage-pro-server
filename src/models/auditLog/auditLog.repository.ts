@@ -1,10 +1,19 @@
 import prisma from "../../config/prisma.js";
-import { CreateAuditLogDTO } from "./auditLog.types.js";
+
+import {
+  CreateAuditLogDTO,
+  AuditLogQuery,
+} from "./auditLog.types.js";
+
+const userSelect = {
+  id: true,
+  name: true,
+  email: true,
+};
 
 class AuditLogRepository {
-
   // =====================================================
-  // CREATE AUDIT LOG
+  // CREATE
   // =====================================================
 
   async create(data: CreateAuditLogDTO) {
@@ -12,29 +21,45 @@ class AuditLogRepository {
       data: {
         schoolId: data.schoolId,
 
-        userId: data.userId ?? null,
+        userId:
+          data.userId ?? null,
 
         action: data.action,
-
         entity: data.entity,
 
-        entityId: data.entityId ?? null,
+        entityId:
+          data.entityId ?? null,
 
-        oldData: data.oldData ?? undefined,
+        oldData:
+          data.oldData !== undefined
+            ? data.oldData
+            : undefined,
 
-        newData: data.newData ?? undefined,
+        newData:
+          data.newData !== undefined
+            ? data.newData
+            : undefined,
 
-        reason: data.reason ?? null,
+        description:
+          data.description ?? null,
 
-        ipAddress: data.ipAddress ?? null,
+        ipAddress:
+          data.ipAddress ?? null,
 
-        userAgent: data.userAgent ?? null,
+        userAgent:
+          data.userAgent ?? null,
+      },
+
+      include: {
+        user: {
+          select: userSelect,
+        },
       },
     });
   }
 
   // =====================================================
-  // GET ONE AUDIT LOG
+  // GET ONE
   // =====================================================
 
   async getOne(
@@ -49,48 +74,118 @@ class AuditLogRepository {
 
       include: {
         user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
+          select: userSelect,
         },
       },
     });
   }
 
   // =====================================================
-  // GET ALL AUDIT LOGS
+  // GET ALL
   // =====================================================
 
   async getAll(
     schoolId: number,
-    where: any = {}
+    query: AuditLogQuery = {}
   ) {
-    return prisma.auditLog.findMany({
-      where: {
-        schoolId,
-        ...where,
-      },
+    const {
+      action,
+      entity,
+      entityId,
+      userId,
+      fromDate,
+      toDate,
+      page = 1,
+      limit = 50,
+    } = query;
 
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
+    const safePage =
+      Math.max(Number(page) || 1, 1);
+
+    const safeLimit =
+      Math.min(
+        Math.max(Number(limit) || 50, 1),
+        100
+      );
+
+    const skip =
+      (safePage - 1) * safeLimit;
+
+    const where: any = {
+      schoolId,
+    };
+
+    if (action) {
+      where.action = action;
+    }
+
+    if (entity) {
+      where.entity = entity;
+    }
+
+    if (entityId !== undefined) {
+      where.entityId = entityId;
+    }
+
+    if (userId !== undefined) {
+      where.userId = userId;
+    }
+
+    if (fromDate || toDate) {
+      where.createdAt = {};
+
+      if (fromDate) {
+        where.createdAt.gte = fromDate;
+      }
+
+      if (toDate) {
+        where.createdAt.lte = toDate;
+      }
+    }
+
+    const [data, total] =
+      await prisma.$transaction([
+        prisma.auditLog.findMany({
+          where,
+
+          include: {
+            user: {
+              select: userSelect,
+            },
           },
-        },
-      },
 
-      orderBy: {
-        createdAt: "desc",
+          orderBy: {
+            createdAt: "desc",
+          },
+
+          skip,
+          take: safeLimit,
+        }),
+
+        prisma.auditLog.count({
+          where,
+        }),
+      ]);
+
+    return {
+      data,
+
+      pagination: {
+        page: safePage,
+        limit: safeLimit,
+        total,
+        totalPages:
+          total > 0
+            ? Math.ceil(
+                total / safeLimit
+              )
+            : 0,
       },
-    });
+    };
   }
 
   // =====================================================
-  // GET AUDIT LOGS BY ENTITY
+  // GET BY ENTITY
   // =====================================================
 
   async getByEntity(
@@ -107,11 +202,7 @@ class AuditLogRepository {
 
       include: {
         user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
+          select: userSelect,
         },
       },
 
@@ -122,7 +213,7 @@ class AuditLogRepository {
   }
 
   // =====================================================
-  // GET AUDIT LOGS BY USER
+  // GET BY USER
   // =====================================================
 
   async getByUser(
@@ -137,11 +228,33 @@ class AuditLogRepository {
 
       include: {
         user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
+          select: userSelect,
+        },
+      },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+  }
+
+  // =====================================================
+  // GET BY ACTION
+  // =====================================================
+
+  async getByAction(
+    action: string,
+    schoolId: number
+  ) {
+    return prisma.auditLog.findMany({
+      where: {
+        schoolId,
+        action,
+      },
+
+      include: {
+        user: {
+          select: userSelect,
         },
       },
 

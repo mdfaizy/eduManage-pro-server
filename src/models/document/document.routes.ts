@@ -1,0 +1,10 @@
+import { Router } from "express";
+import * as c from "./document.controller.js";
+const router = Router();
+router.get("/", c.list);
+router.get("/usage", c.usage);
+router.post("/", c.upload);
+router.get("/:id/download", c.download);
+router.patch("/:id/verify", c.verify);
+router.delete("/:id", c.remove);
+export default router;

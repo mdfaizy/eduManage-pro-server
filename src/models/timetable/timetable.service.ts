@@ -1,171 +1,92 @@
-import prisma from "../../config/prisma";
-import { TimetableRepository } from "./timetable.repository";
+import * as a from "../academic/core.js";
+import * as db from "./timetable.repository.js";
 
-export class TimetableService {
-  private repo = new TimetableRepository();
-
-  /* =====================================================
-     BULK CREATE (SaaS SAFE)
-  ===================================================== */
-  async bulkCreate(data: any) {
-    const {
-      schoolId,
-      classId,
-      sectionId,
+export async function create(c: a.Ctx, body: unknown, bulk = false) {
+  const items = bulk ? batch(body) : [db.entry.parse(body)];
+  const { academicYearId } = items[0];
+  await a.draft(c, academicYearId);
+  const rows = await db.validate(c, academicYearId, items, "save");
+  if (!bulk) return a.log(c, "Timetable", "create", await c.tx.timetable.create({ data: rows[0] }));
+  await c.tx.timetable.createMany({ data: rows });
+  const saved = await c.tx.timetable.findMany({
+    where: {
+      schoolId: c.schoolId,
       academicYearId,
-      schedule,
-    } = data;
-
-    if (!schoolId) {
-      throw new Error("SchoolId missing");
-    }
-
-    if (!schedule?.length) {
-      throw new Error("Schedule is empty");
-    }
-
-    return await prisma.$transaction(async (tx) => {
-      /* ---------------- DELETE OLD (SCOPED) ---------------- */
-      await tx.timetable.deleteMany({
-        where: {
-
-          schoolId,
-          classId,
-          sectionId,
-          academicYearId,
-        },
+      sectionId: items[0].sectionId,
+      periodId: { in: items.map((x) => x.periodId) },
+    },
+  });
+  await c.tx.auditLog.createMany({
+    data: saved.map((p) => ({
+      schoolId: c.schoolId,
+      userId: c.userId,
+      entity: "Timetable",
+      entityId: p.id,
+      action: "academic.create",
+      newData: { ...p },
+    })),
+  });
+  return saved;
+}
+function batch(body: unknown) {
+  const { schedule, ...target } = db.target
+    .extend({ schedule: a.z.array(db.lesson).min(1).max(100) })
+    .parse(body);
+  return schedule.map((x) => ({ ...target, ...x }));
+}
+export async function change(c: a.Ctx, id: number, body: unknown, remove = false) {
+  const where = { id, schoolId: c.schoolId };
+  const old = a.requireRow(await c.tx.timetable.findFirst({ where }));
+  await a.draft(c, old.academicYearId);
+  if (remove)
+    return a.log(
+      c,
+      "Timetable",
+      "remove",
+      { id, removed: true },
+      await c.tx.timetable.delete({ where }),
+    );
+  const patch = db.lesson.partial().parse(body);
+  a.invalid(!Object.keys(patch).length);
+  const [data] = await db.validate(c, old.academicYearId, [{ ...old, ...patch }], "save", id);
+  return a.log(c, "Timetable", "update", await c.tx.timetable.update({ where, data }), old);
+}
+export async function release(c: a.Ctx, id: number, action: "publish" | "unpublish" | "archive") {
+  const { schoolId, tx } = c;
+  const year = a.requireRow(await tx.academicYear.findFirst({ where: { schoolId, id } }));
+  const state = year.timetableState;
+  a.conflict(!state || state === "ARCHIVED", "Reconcile or inspect archived timetable");
+  const scope = { schoolId, academicYearId: id };
+  const now = new Date();
+  const prior = await tx.timetableVersion.findFirst({ where: scope, orderBy: { version: "desc" } });
+  if (action === "publish") {
+    await a.draft(c, id);
+    const rows = await tx.timetable.findMany({ where: scope, orderBy: { id: "asc" } });
+    a.invalid(!rows.length, "Empty timetable");
+    await db.validate(c, id, rows, "publish");
+    await tx.timetableVersion.create({
+      data: {
+        ...scope,
+        version: (prior?.version ?? 0) + 1,
+        publishedById: c.userId,
+        publishedAt: now,
+        snapshot: rows.map(({ createdAt, updatedAt, ...lesson }) => lesson),
+      },
+    });
+  } else {
+    if (action === "unpublish") {
+      await a.openYear(c, id);
+      a.conflict(state !== "PUBLISHED", "No published timetable");
+    } else a.conflict(!(await tx.timetable.count({ where: scope })), "Empty timetable");
+    if (state === "PUBLISHED") {
+      const archived = await tx.timetableVersion.updateMany({
+        where: { ...scope, archivedAt: null },
+        data: { archivedAt: now },
       });
-
-      /* ---------------- DUPLICATE GUARD (REQUEST LEVEL) ---------------- */
-      const seen = new Set<string>();
-
-      for (const item of schedule) {
-        const uniqueKey = `${item.dayId}-${item.periodId}`;
-
-        if (seen.has(uniqueKey)) {
-          throw new Error(
-            `Duplicate period in request (day ${item.dayId}, period ${item.periodId})`
-          );
-        }
-
-        seen.add(uniqueKey);
-
-        /* ---------------- TEACHER CONFLICT ---------------- */
-        const teacherConflict = await tx.timetable.findFirst({
-          where: {
-    subjectId: item.subjectId,
-            schoolId,
-            teacherId: item.teacherId,
-            dayId: item.dayId,
-            periodId: item.periodId,
-            academicYearId,
-          },
-        });
-
-        if (teacherConflict) {
-          throw new Error(
-            `Teacher conflict on day ${item.dayId} period ${item.periodId}`
-          );
-        }
-
-        /* ---------------- SECTION CONFLICT ---------------- */
-        const classConflict = await tx.timetable.findFirst({
-          where: {
-            schoolId,
-            sectionId,
-            dayId: item.dayId,
-            periodId: item.periodId,
-            academicYearId,
-          },
-        });
-
-        if (classConflict) {
-          throw new Error(
-            `Section conflict on day ${item.dayId} period ${item.periodId}`
-          );
-        }
-
-        /* ---------------- PERIOD VALIDATION ---------------- */
-        const period = await tx.period.findUnique({
-          where: { id: item.periodId },
-        });
-
-        if (!period) {
-          throw new Error(`Invalid period id ${item.periodId}`);
-        }
-
-        /* ---------------- FINAL INSERT ---------------- */
-        await tx.timetable.create({
-          data: {
-            schoolId,
-            classId,
-            sectionId,
-            subjectId: item.subjectId,
-            teacherId: item.teacherId,
-            dayId: item.dayId,
-            periodId: item.periodId,
-            academicYearId,
-
-           startTime: period.startTime,
-    endTime: period.endTime,
-          },
-        });
-      }
-
-      return true;
-    });
+      a.conflict(archived.count !== 1, "Reconcile publication history");
+    }
   }
-
-  /* =====================================================
-     ADMIN TIMETABLE
-  ===================================================== */
-  async getAdminTimetable(
-    schoolId: number,
-    academicYearId: number
-  ) {
-    return this.repo.getAllForAdmin(schoolId, academicYearId);
-  }
-
-  /* =====================================================
-     TEACHER TIMETABLE (MULTI-TENANT SAFE)
-  ===================================================== */
-  async getTeacherTimetable(
-    schoolId: number,
-    teacherId: number,
-    academicYearId: number
-  ) {
-    return prisma.timetable.findMany({
-      where: {
-        schoolId,
-        teacherId,
-        academicYearId,
-      },
-      include: {
-        class: true,
-        section: true,
-        subject: true,
-        teacher: {
-          include: { user: true },
-        },
-        period: {
-          include: { day: true },
-        },
-      },
-      orderBy: [{ dayId: "asc" }, { periodId: "asc" }],
-    });
-  }
-
-  /* =====================================================
-     GET ALL (SCHOOL SCOPED)
-  ===================================================== */
-  async getAll(schoolId: number) {
-    return this.repo.findAllBySchool(schoolId);
-  }
-
-  /* =====================================================
-     DELETE SINGLE
-  ===================================================== */
-  async remove(id: number) {
-    return this.repo.delete(id);
-  }
+  const next = action === "publish" ? "PUBLISHED" : action === "archive" ? "ARCHIVED" : "DRAFT";
+  await tx.academicYear.update({ where: { schoolId, id }, data: { timetableState: next } });
+  return a.log(c, "TimetableYear", action, { id, status: action }, { previous: state });
 }

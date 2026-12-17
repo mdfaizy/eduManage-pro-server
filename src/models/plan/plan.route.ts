@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { authMiddleware } from "../../middlewares/auth.js";
+import { platformOnly, authorizePermissions as allow } from "../../middlewares/permission.middleware.js";
+import { PlanController as plan } from "./plan.controller.js";
+const router = Router();
+router.use(authMiddleware);
+router.get("/", allow(["plan.read"]), plan.listPlans);
+router.get("/:id", allow(["plan.read"]), plan.getPlan);
+router.use(platformOnly);
+router.get("/:id/history", allow(["platform.plan.read"]), plan.history);
+router.post("/", allow(["platform.plan.create"]), plan.createPlan);
+router.put("/:id", allow(["platform.plan.update"]), plan.updatePlan);
+router.patch("/:id/status", allow(["platform.plan.update"]), plan.updatePlan);
+export default router;

@@ -1,46 +1,17 @@
-import { Request, Response } from "express";
-import {
-  createDayService,
-  getDaysBySchoolService,
-} from "./day.service";
+import * as a from "../academic/core.js";
+import * as s from "./day.service.js";
+import * as db from "./day.repository.js";
 
-// export const createDay = async (req: Request, res: Response) => {
-//   try {
-//     const data = await createDayService(req.body);
-//     res.json({ success: true, data });
-//   } catch (error: any) {
-//     res.status(400).json({ success: false, message: error.message });
-//   }
-// };
-
-export const createDay = async (req: Request, res: Response) => {
-  try {
-    // 🔥 client par kabhi trust nahi
-    delete req.body.schoolId;
-
-    // ✅ JWT se schoolId lo
-    const schoolId = (req as any).user.schoolId;
-
-    const data = await createDayService({
-      ...req.body,
-      schoolId,
-    });
-
-    res.json({ success: true, data });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-export const getDaysBySchool = async (req: Request, res: Response) => {
-  try {
-    // ✅ JWT se schoolId lo
-    const schoolId = (req as any).user.schoolId;
-
-    const data = await getDaysBySchoolService(schoolId);
-
-    res.json({ success: true, data });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-
+export const all = a.read(async (c, r) => {
+  const q = a.paging.parse(r.query),
+    off = await db.off(c);
+  return (
+    await c.tx.day.findMany({
+      where: { schoolId: c.schoolId },
+      orderBy: { order: q.direction },
+      ...a.page(q),
+    })
+  ).map((d) => ({ ...d, working: db.working(off, d) }));
+});
+export const create = a.write("day", (c, r) => s.save(c, r.body)),
+  update = a.write("day", (c, r) => s.save(c, r.body, a.key(r)));

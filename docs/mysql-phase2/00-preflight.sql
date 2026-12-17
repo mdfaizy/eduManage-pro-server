@@ -1,0 +1,22 @@
+-- Review only. MySQL 8.0.45, verified baseline only. Do not run automatically.
+SELECT VERSION(), @@sql_mode, @@lower_case_table_names, @@transaction_isolation, @@time_zone, @@collation_database;
+SELECT TABLE_NAME, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE();
+SELECT COUNT(*) AS applied FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL;
+SELECT 'User.email length' AS issue, COUNT(*) AS violations FROM `User` WHERE CHAR_LENGTH(`email`) > 191 HAVING COUNT(*)>0;
+SELECT 'FeeHead.frequency enum' AS issue, COUNT(*) AS violations FROM `FeeHead` WHERE BINARY `frequency` NOT IN ('MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY', 'ONE_TIME') HAVING COUNT(*)>0;
+SELECT 'FeeStructure.monthlyFee precision' AS issue, COUNT(*) AS violations FROM `FeeStructure` WHERE ABS(`monthlyFee`) >= 1e10 OR `monthlyFee` <> ROUND(`monthlyFee`,2) HAVING COUNT(*)>0;
+SELECT 'FeeStructure.yearlyFee precision' AS issue, COUNT(*) AS violations FROM `FeeStructure` WHERE ABS(`yearlyFee`) >= 1e10 OR `yearlyFee` <> ROUND(`yearlyFee`,2) HAVING COUNT(*)>0;
+SELECT 'FeeStructure.oneTimeFee precision' AS issue, COUNT(*) AS violations FROM `FeeStructure` WHERE ABS(`oneTimeFee`) >= 1e10 OR `oneTimeFee` <> ROUND(`oneTimeFee`,2) HAVING COUNT(*)>0;
+SELECT 'Scholarship.amount precision' AS issue, COUNT(*) AS violations FROM `Scholarship` WHERE ABS(`amount`) >= 1e10 OR `amount` <> ROUND(`amount`,2) HAVING COUNT(*)>0;
+SELECT 'TransportRoute.amount precision' AS issue, COUNT(*) AS violations FROM `TransportRoute` WHERE ABS(`amount`) >= 1e10 OR `amount` <> ROUND(`amount`,2) HAVING COUNT(*)>0;
+SELECT 'BookPackage.amount precision' AS issue, COUNT(*) AS violations FROM `BookPackage` WHERE ABS(`amount`) >= 1e10 OR `amount` <> ROUND(`amount`,2) HAVING COUNT(*)>0;
+SELECT 'Payment.paymentMethod enum' AS issue, COUNT(*) AS violations FROM `Payment` WHERE BINARY `paymentMethod` NOT IN ('CASH', 'ONLINE', 'UPI', 'CARD', 'BANK_TRANSFER', 'CHEQUE', 'OTHER') HAVING COUNT(*)>0;
+SELECT 'Payment.status enum' AS issue, COUNT(*) AS violations FROM `Payment` WHERE BINARY `status` NOT IN ('SUCCESS', 'FAILED', 'PENDING', 'CANCELLED', 'REFUNDED', 'PARTIALLY_REFUNDED') HAVING COUNT(*)>0;
+SELECT 'Refund.refundMethod enum' AS issue, COUNT(*) AS violations FROM `Refund` WHERE BINARY `refundMethod` NOT IN ('CASH', 'ONLINE', 'UPI', 'CARD', 'BANK_TRANSFER', 'CHEQUE', 'OTHER') HAVING COUNT(*)>0;
+SELECT 'Refund.status enum' AS issue, COUNT(*) AS violations FROM `Refund` WHERE BINARY `status` NOT IN ('PENDING', 'APPROVED', 'COMPLETED', 'REJECTED', 'CANCELLED') HAVING COUNT(*)>0;
+SELECT 'SchoolSubscription.status enum' AS issue, COUNT(*) AS violations FROM `SchoolSubscription` WHERE BINARY `status` NOT IN ('TRIAL', 'PENDING_PAYMENT', 'ACTIVE', 'EXPIRED', 'CANCELLED') HAVING COUNT(*)>0;
+SELECT 'transaction.amount precision' AS issue, COUNT(*) AS violations FROM `transaction` WHERE ABS(`amount`) >= 1e10 OR `amount` <> ROUND(`amount`,2) HAVING COUNT(*)>0;
+SELECT 'transaction.status enum' AS issue, COUNT(*) AS violations FROM `transaction` WHERE BINARY `status` NOT IN ('SUCCESS', 'FAILED', 'PENDING', 'REFUNDED') HAVING COUNT(*)>0;
+SELECT 'Plan.price precision' AS issue, COUNT(*) AS violations FROM `Plan` WHERE ABS(`price`) >= 1e10 OR `price` <> ROUND(`price`,2) HAVING COUNT(*)>0;
+SELECT 'Admission.previousPercentage precision' AS issue, COUNT(*) AS violations FROM `Admission` WHERE ABS(`previousPercentage`) >= 1e3 OR `previousPercentage` <> ROUND(`previousPercentage`,2) HAVING COUNT(*)>0;
+SELECT 'Payroll.salary precision' AS issue, COUNT(*) AS violations FROM `Payroll` WHERE ABS(`salary`) >= 1e8 OR `salary` <> ROUND(`salary`,2) HAVING COUNT(*)>0;

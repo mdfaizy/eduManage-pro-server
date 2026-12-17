@@ -1,13 +1,9 @@
 import { Router } from "express";
-import { PeriodController } from "./period.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./period.controller.js";
 const router = Router();
-const controller = new PeriodController();
-
-router.post("/", authMiddleware, controller.create);
-router.post("/bulk", authMiddleware, controller.bulkCreate);
-router.get("/", authMiddleware, controller.getAll);
-router.delete("/:id", authMiddleware, controller.remove);
-
+router.get("/", c.all);
+router.post("/", c.create);
+router.post("/bulk", c.bulk);
+router.patch("/:id", c.update);
+router.delete("/:id", c.remove);
 export default router;

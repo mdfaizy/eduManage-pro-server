@@ -2,6 +2,13 @@
 // 🎓 ACADEMIC
 /////////////////////////////
 model Class {
+  placements EnrollmentPlacement[] @relation("EnrollmentPlacement_class")
+
+  displayOrder Int?
+  archivedAt   DateTime?
+
+  offerings SubjectOffering[] @relation("SubjectOffering_class")
+
   id Int @id @default(autoincrement())
 
   // =========================================
@@ -14,7 +21,7 @@ model Class {
 
   schoolId Int
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   // =========================================
   // CLASS SETTINGS
@@ -64,12 +71,21 @@ model Class {
   // =========================================
 
   @@unique([name, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId, displayOrder, id])
   @@index([schoolId])
   @@index([isActive])
   @@index([isDeleted])
 }
 
 model Section {
+  placements EnrollmentPlacement[] @relation("EnrollmentPlacement_section")
+
+  displayOrder Int?
+  archivedAt   DateTime?
+
+  intervals AssignmentInterval[] @relation("AssignmentInterval_section")
+
   id Int @id @default(autoincrement())
 
   name String
@@ -84,9 +100,9 @@ model Section {
 
   isActive Boolean @default(true)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  school                    School                     @relation(fields: [schoolId], references: [id])
+  school                    School                     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   studentAttendanceSessions StudentAttendanceSession[]
   classTeachers             ClassTeacher[]
 
@@ -103,6 +119,8 @@ model Section {
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name, classId])
+  @@unique([id, schoolId, classId])
+  @@index([schoolId, displayOrder, id])
 }
 
 model Grade {
@@ -116,10 +134,18 @@ model Grade {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([name, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId])
 }
 
 model Subject {
+  offerings SubjectOffering[] @relation("SubjectOffering_subject")
+
+  intervals AssignmentInterval[] @relation("AssignmentInterval_subject")
+
   id              Int              @id @default(autoincrement())
   name            String
   description     String?
@@ -135,10 +161,16 @@ model Subject {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([code, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId])
 }
 
 model Syllabus {
+  editions SyllabusEdition[] @relation("SyllabusEdition_syllabus")
+
   id          Int         @id @default(autoincrement())
   subjectId   Int
   gradeId     Int?
@@ -151,13 +183,17 @@ model Syllabus {
   passMarks   Int?
   isActive    Boolean     @default(true)
   isDeleted   Boolean     @default(false)
-  subject     Subject     @relation(fields: [subjectId], references: [id])
-  grade       Grade?      @relation(fields: [gradeId], references: [id])
-  class       Class?      @relation(fields: [classId], references: [id])
+  subject     Subject     @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  grade       Grade?      @relation(fields: [gradeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class       Class?      @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([id, schoolId])
   @@unique([subjectId, gradeId, classId, schoolId])
+  @@index([schoolId])
 }
 
 enum SubjectType {
@@ -175,14 +211,21 @@ model ClassTeacher {
   classId   Int
   sectionId Int
 
-  teacher Teacher @relation(fields: [teacherId], references: [id])
-  class   Class   @relation(fields: [classId], references: [id])
-  section Section @relation(fields: [sectionId], references: [id])
+  teacher Teacher @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class   Class   @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section Section @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  academicYearId Int?
+  yearRecord     AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
   // ⭐ ek class + section ka sirf 1 class teacher
-  @@unique([classId, sectionId])
+  @@unique([classId, sectionId, academicYearId])
 }
 
 model Day {
@@ -196,13 +239,14 @@ model Day {
   isHalfDay  Boolean     @default(false)
   timetables Timetable[]
 
-  school  School   @relation(fields: [schoolId], references: [id])
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   periods Period[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
 }
 
 model TeacherSubject {
@@ -214,28 +258,45 @@ model TeacherSubject {
   sectionId Int
   // schoolId Int
 
-  teacher Teacher @relation(fields: [teacherId], references: [id])
-  subject Subject @relation(fields: [subjectId], references: [id])
-  class   Class   @relation(fields: [classId], references: [id])
-  section Section @relation(fields: [sectionId], references: [id])
+  teacher Teacher @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  subject Subject @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class   Class   @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section Section @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
 
   // ⭐ same subject same class same section duplicate nahi
   // @@unique([teacherId, subjectId, classId, sectionId])
   // @@unique([schoolId, teacherId, subjectId, classId, sectionId])
+
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  academicYearId Int?
+  yearRecord     AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([teacherId, subjectId, classId, sectionId, academicYearId])
 }
 
 model SchoolTiming {
+  openingTime String? @db.Char(5)
+  closingTime String? @db.Char(5)
+  timezone    String?
+
   id           Int    @id @default(autoincrement())
   schoolId     Int
   academicYear String
 
   type TimingType @default(REGULAR)
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  academicYearId Int?
+  yearRecord     AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, type])
   @@unique([schoolId, academicYear, type])
 }
 
@@ -261,18 +322,40 @@ model Period {
   isBreak  Boolean @default(false)
   isActive Boolean @default(true)
 
-  school     School      @relation(fields: [schoolId], references: [id])
-  day        Day         @relation(fields: [dayId], references: [id])
+  school     School      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  day        Day         @relation(fields: [dayId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
   timetables Timetable[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([schoolId, academicYearId, dayId, periodNumber])
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, dayId, periodNumber, timingType])
+  @@unique([id, schoolId, dayId, academicYearId])
   @@index([schoolId, academicYearId])
 }
 
 model AcademicYear {
+  lifecycle      YearLifecycle?
+  activatedAt    DateTime?
+  closedAt       DateTime?
+  archivedAt     DateTime?
+  changedById    Int?
+  timetableState ReleaseState?
+
+  changedBy User? @relation("AcademicYear_changedBy", fields: [changedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  subjectOfferings SubjectOffering[] @relation("SubjectOffering_year")
+
+  syllabusEditions SyllabusEdition[] @relation("SyllabusEdition_year")
+
+  syllabusProgresss SyllabusProgress[] @relation("SyllabusProgress_year")
+
+  assignmentIntervals AssignmentInterval[] @relation("AssignmentInterval_year")
+
+  timetableVersions TimetableVersion[] @relation("TimetableVersion_year")
+
   id Int @id @default(autoincrement())
 
   schoolId Int
@@ -285,15 +368,30 @@ model AcademicYear {
 
   isActive Boolean @default(true)
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  admissions      Admission[]
-  exams           Exam[]
-  academicRecords StudentAcademicRecord[]
-  feeStructures   FeeStructure[]
-  createdAt       DateTime                @default(now())
+  admissions                Admission[]
+  exams                     Exam[]
+  academicRecords           StudentAcademicRecord[]
+  feeStructures             FeeStructure[]
+  studentAttendanceSessions StudentAttendanceSession[]
+  schoolHolidays            SchoolHoliday[]
+  createdAt                 DateTime                   @default(now())
 
   updatedAt DateTime @updatedAt
+
+  periods    Period[]
+  timetables Timetable[]
+
+  schoolTimings SchoolTiming[]
+
+  classTeachers ClassTeacher[]
+
+  teacherSubjects TeacherSubject[]
+
+  @@unique([schoolId, name])
+  @@unique([id, schoolId])
+  @@index([schoolId, lifecycle])
 }
 
 model Timetable {
@@ -314,20 +412,152 @@ model Timetable {
   //   effectiveFrom DateTime
   // effectiveTo   DateTime?
 
-  school  School  @relation(fields: [schoolId], references: [id])
-  class   Class   @relation(fields: [classId], references: [id])
-  section Section @relation(fields: [sectionId], references: [id])
-  subject Subject @relation(fields: [subjectId], references: [id])
-  teacher Teacher @relation(fields: [teacherId], references: [id])
-  period  Period  @relation(fields: [periodId], references: [id])
-  day     Day     @relation(fields: [dayId], references: [id])
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  class   Class   @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section Section @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+  subject Subject @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  teacher Teacher @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  period  Period  @relation(fields: [periodId, schoolId, dayId, academicYearId], references: [id, schoolId, dayId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+  day     Day     @relation(fields: [dayId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   //   @@unique([schoolId, sectionId, dayId, periodId, academicYearId, effectiveFrom])
   // @@unique([schoolId, teacherId, dayId, periodId, academicYearId, effectiveFrom])
 
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([sectionId, dayId, periodId, academicYearId])
   @@unique([teacherId, dayId, periodId, academicYearId])
   @@index([schoolId, academicYearId])
+}
+
+enum YearLifecycle {
+  DRAFT
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum ReleaseState {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model SubjectOffering {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("SubjectOffering_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  classId   Int
+  subjectId Int
+  optional  Boolean @default(false)
+
+  class Class @relation("SubjectOffering_class", fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  subject Subject @relation("SubjectOffering_subject", fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, classId, subjectId], map: "ux_annual_subject")
+}
+
+model SyllabusEdition {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("SyllabusEdition_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  syllabusId    Int
+  version       Int
+  status        ReleaseState @default(DRAFT)
+  chapters      Json
+  description   String?
+  type          SubjectType  @default(CORE)
+  maxMarks      Int?
+  passMarks     Int?
+  publishedAt   DateTime?
+  publishedById Int?
+  archivedAt    DateTime?
+
+  syllabus Syllabus @relation("SyllabusEdition_syllabus", fields: [syllabusId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  publishedBy User? @relation("SyllabusEdition_publishedBy", fields: [publishedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  progress SyllabusProgress[] @relation("SyllabusProgress_edition")
+
+  @@unique([id, schoolId, academicYearId])
+  @@unique([schoolId, academicYearId, syllabusId, version], map: "ux_syllabus_version")
+}
+
+model SyllabusProgress {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("SyllabusProgress_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  editionId Int
+  recordId  Int
+  teacherId Int
+  percent   Int
+  updatedAt DateTime @updatedAt
+
+  edition SyllabusEdition @relation("SyllabusProgress_edition", fields: [editionId, schoolId, academicYearId], references: [id, schoolId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+
+  record StudentAcademicRecord @relation("SyllabusProgress_record", fields: [recordId, schoolId, academicYearId], references: [id, schoolId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacher Teacher @relation("SyllabusProgress_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([editionId, recordId])
+}
+
+model AssignmentInterval {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("AssignmentInterval_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  classId   Int
+  sectionId Int
+  subjectId Int?
+  teacherId Int
+  slotId    Int
+  startedAt DateTime
+  endedAt   DateTime?
+
+  section Section @relation("AssignmentInterval_section", fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacher Teacher @relation("AssignmentInterval_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  subject Subject? @relation("AssignmentInterval_subject", fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, academicYearId, classId, sectionId], map: "ix_interval_section")
+  @@index([schoolId, slotId, subjectId])
+}
+
+model TimetableVersion {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("TimetableVersion_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  version       Int
+  snapshot      Json
+  publishedAt   DateTime
+  publishedById Int
+  archivedAt    DateTime?
+
+  publishedBy User @relation("TimetableVersion_publishedBy", fields: [publishedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, version])
 }

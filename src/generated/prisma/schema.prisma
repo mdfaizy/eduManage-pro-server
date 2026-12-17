@@ -2,6 +2,13 @@
 // 🎓 ACADEMIC
 /////////////////////////////
 model Class {
+  placements EnrollmentPlacement[] @relation("EnrollmentPlacement_class")
+
+  displayOrder Int?
+  archivedAt   DateTime?
+
+  offerings SubjectOffering[] @relation("SubjectOffering_class")
+
   id Int @id @default(autoincrement())
 
   // =========================================
@@ -14,7 +21,7 @@ model Class {
 
   schoolId Int
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   // =========================================
   // CLASS SETTINGS
@@ -64,12 +71,21 @@ model Class {
   // =========================================
 
   @@unique([name, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId, displayOrder, id])
   @@index([schoolId])
   @@index([isActive])
   @@index([isDeleted])
 }
 
 model Section {
+  placements EnrollmentPlacement[] @relation("EnrollmentPlacement_section")
+
+  displayOrder Int?
+  archivedAt   DateTime?
+
+  intervals AssignmentInterval[] @relation("AssignmentInterval_section")
+
   id Int @id @default(autoincrement())
 
   name String
@@ -84,9 +100,9 @@ model Section {
 
   isActive Boolean @default(true)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  school                    School                     @relation(fields: [schoolId], references: [id])
+  school                    School                     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   studentAttendanceSessions StudentAttendanceSession[]
   classTeachers             ClassTeacher[]
 
@@ -103,6 +119,8 @@ model Section {
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name, classId])
+  @@unique([id, schoolId, classId])
+  @@index([schoolId, displayOrder, id])
 }
 
 model Grade {
@@ -116,10 +134,18 @@ model Grade {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([name, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId])
 }
 
 model Subject {
+  offerings SubjectOffering[] @relation("SubjectOffering_subject")
+
+  intervals AssignmentInterval[] @relation("AssignmentInterval_subject")
+
   id              Int              @id @default(autoincrement())
   name            String
   description     String?
@@ -135,10 +161,16 @@ model Subject {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([code, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId])
 }
 
 model Syllabus {
+  editions SyllabusEdition[] @relation("SyllabusEdition_syllabus")
+
   id          Int         @id @default(autoincrement())
   subjectId   Int
   gradeId     Int?
@@ -151,13 +183,17 @@ model Syllabus {
   passMarks   Int?
   isActive    Boolean     @default(true)
   isDeleted   Boolean     @default(false)
-  subject     Subject     @relation(fields: [subjectId], references: [id])
-  grade       Grade?      @relation(fields: [gradeId], references: [id])
-  class       Class?      @relation(fields: [classId], references: [id])
+  subject     Subject     @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  grade       Grade?      @relation(fields: [gradeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class       Class?      @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([id, schoolId])
   @@unique([subjectId, gradeId, classId, schoolId])
+  @@index([schoolId])
 }
 
 enum SubjectType {
@@ -175,14 +211,21 @@ model ClassTeacher {
   classId   Int
   sectionId Int
 
-  teacher Teacher @relation(fields: [teacherId], references: [id])
-  class   Class   @relation(fields: [classId], references: [id])
-  section Section @relation(fields: [sectionId], references: [id])
+  teacher Teacher @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class   Class   @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section Section @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  academicYearId Int?
+  yearRecord     AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
   // ⭐ ek class + section ka sirf 1 class teacher
-  @@unique([classId, sectionId])
+  @@unique([classId, sectionId, academicYearId])
 }
 
 model Day {
@@ -196,13 +239,14 @@ model Day {
   isHalfDay  Boolean     @default(false)
   timetables Timetable[]
 
-  school  School   @relation(fields: [schoolId], references: [id])
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   periods Period[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
 }
 
 model TeacherSubject {
@@ -214,28 +258,45 @@ model TeacherSubject {
   sectionId Int
   // schoolId Int
 
-  teacher Teacher @relation(fields: [teacherId], references: [id])
-  subject Subject @relation(fields: [subjectId], references: [id])
-  class   Class   @relation(fields: [classId], references: [id])
-  section Section @relation(fields: [sectionId], references: [id])
+  teacher Teacher @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  subject Subject @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class   Class   @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section Section @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
 
   // ⭐ same subject same class same section duplicate nahi
   // @@unique([teacherId, subjectId, classId, sectionId])
   // @@unique([schoolId, teacherId, subjectId, classId, sectionId])
+
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  academicYearId Int?
+  yearRecord     AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([teacherId, subjectId, classId, sectionId, academicYearId])
 }
 
 model SchoolTiming {
+  openingTime String? @db.Char(5)
+  closingTime String? @db.Char(5)
+  timezone    String?
+
   id           Int    @id @default(autoincrement())
   schoolId     Int
   academicYear String
 
   type TimingType @default(REGULAR)
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  academicYearId Int?
+  yearRecord     AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, type])
   @@unique([schoolId, academicYear, type])
 }
 
@@ -261,18 +322,40 @@ model Period {
   isBreak  Boolean @default(false)
   isActive Boolean @default(true)
 
-  school     School      @relation(fields: [schoolId], references: [id])
-  day        Day         @relation(fields: [dayId], references: [id])
+  school     School      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  day        Day         @relation(fields: [dayId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
   timetables Timetable[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([schoolId, academicYearId, dayId, periodNumber])
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, dayId, periodNumber, timingType])
+  @@unique([id, schoolId, dayId, academicYearId])
   @@index([schoolId, academicYearId])
 }
 
 model AcademicYear {
+  lifecycle      YearLifecycle?
+  activatedAt    DateTime?
+  closedAt       DateTime?
+  archivedAt     DateTime?
+  changedById    Int?
+  timetableState ReleaseState?
+
+  changedBy User? @relation("AcademicYear_changedBy", fields: [changedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  subjectOfferings SubjectOffering[] @relation("SubjectOffering_year")
+
+  syllabusEditions SyllabusEdition[] @relation("SyllabusEdition_year")
+
+  syllabusProgresss SyllabusProgress[] @relation("SyllabusProgress_year")
+
+  assignmentIntervals AssignmentInterval[] @relation("AssignmentInterval_year")
+
+  timetableVersions TimetableVersion[] @relation("TimetableVersion_year")
+
   id Int @id @default(autoincrement())
 
   schoolId Int
@@ -285,15 +368,30 @@ model AcademicYear {
 
   isActive Boolean @default(true)
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  admissions      Admission[]
-  exams           Exam[]
-  academicRecords StudentAcademicRecord[]
-  feeStructures   FeeStructure[]
-  createdAt       DateTime                @default(now())
+  admissions                Admission[]
+  exams                     Exam[]
+  academicRecords           StudentAcademicRecord[]
+  feeStructures             FeeStructure[]
+  studentAttendanceSessions StudentAttendanceSession[]
+  schoolHolidays            SchoolHoliday[]
+  createdAt                 DateTime                   @default(now())
 
   updatedAt DateTime @updatedAt
+
+  periods    Period[]
+  timetables Timetable[]
+
+  schoolTimings SchoolTiming[]
+
+  classTeachers ClassTeacher[]
+
+  teacherSubjects TeacherSubject[]
+
+  @@unique([schoolId, name])
+  @@unique([id, schoolId])
+  @@index([schoolId, lifecycle])
 }
 
 model Timetable {
@@ -314,22 +412,154 @@ model Timetable {
   //   effectiveFrom DateTime
   // effectiveTo   DateTime?
 
-  school  School  @relation(fields: [schoolId], references: [id])
-  class   Class   @relation(fields: [classId], references: [id])
-  section Section @relation(fields: [sectionId], references: [id])
-  subject Subject @relation(fields: [subjectId], references: [id])
-  teacher Teacher @relation(fields: [teacherId], references: [id])
-  period  Period  @relation(fields: [periodId], references: [id])
-  day     Day     @relation(fields: [dayId], references: [id])
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  class   Class   @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section Section @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+  subject Subject @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  teacher Teacher @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  period  Period  @relation(fields: [periodId, schoolId, dayId, academicYearId], references: [id, schoolId, dayId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+  day     Day     @relation(fields: [dayId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   //   @@unique([schoolId, sectionId, dayId, periodId, academicYearId, effectiveFrom])
   // @@unique([schoolId, teacherId, dayId, periodId, academicYearId, effectiveFrom])
 
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([sectionId, dayId, periodId, academicYearId])
   @@unique([teacherId, dayId, periodId, academicYearId])
   @@index([schoolId, academicYearId])
+}
+
+enum YearLifecycle {
+  DRAFT
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum ReleaseState {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model SubjectOffering {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("SubjectOffering_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  classId   Int
+  subjectId Int
+  optional  Boolean @default(false)
+
+  class Class @relation("SubjectOffering_class", fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  subject Subject @relation("SubjectOffering_subject", fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, classId, subjectId], map: "ux_annual_subject")
+}
+
+model SyllabusEdition {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("SyllabusEdition_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  syllabusId    Int
+  version       Int
+  status        ReleaseState @default(DRAFT)
+  chapters      Json
+  description   String?
+  type          SubjectType  @default(CORE)
+  maxMarks      Int?
+  passMarks     Int?
+  publishedAt   DateTime?
+  publishedById Int?
+  archivedAt    DateTime?
+
+  syllabus Syllabus @relation("SyllabusEdition_syllabus", fields: [syllabusId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  publishedBy User? @relation("SyllabusEdition_publishedBy", fields: [publishedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  progress SyllabusProgress[] @relation("SyllabusProgress_edition")
+
+  @@unique([id, schoolId, academicYearId])
+  @@unique([schoolId, academicYearId, syllabusId, version], map: "ux_syllabus_version")
+}
+
+model SyllabusProgress {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("SyllabusProgress_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  editionId Int
+  recordId  Int
+  teacherId Int
+  percent   Int
+  updatedAt DateTime @updatedAt
+
+  edition SyllabusEdition @relation("SyllabusProgress_edition", fields: [editionId, schoolId, academicYearId], references: [id, schoolId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+
+  record StudentAcademicRecord @relation("SyllabusProgress_record", fields: [recordId, schoolId, academicYearId], references: [id, schoolId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacher Teacher @relation("SyllabusProgress_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([editionId, recordId])
+}
+
+model AssignmentInterval {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("AssignmentInterval_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  classId   Int
+  sectionId Int
+  subjectId Int?
+  teacherId Int
+  slotId    Int
+  startedAt DateTime
+  endedAt   DateTime?
+
+  section Section @relation("AssignmentInterval_section", fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacher Teacher @relation("AssignmentInterval_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  subject Subject? @relation("AssignmentInterval_subject", fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, academicYearId, classId, sectionId], map: "ix_interval_section")
+  @@index([schoolId, slotId, subjectId])
+}
+
+model TimetableVersion {
+  id             Int      @id @default(autoincrement())
+  schoolId       Int
+  academicYearId Int
+  createdAt      DateTime @default(now())
+
+  year AcademicYear @relation("TimetableVersion_year", fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  version       Int
+  snapshot      Json
+  publishedAt   DateTime
+  publishedById Int
+  archivedAt    DateTime?
+
+  publishedBy User @relation("TimetableVersion_publishedBy", fields: [publishedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, academicYearId, version])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -345,25 +575,37 @@ model StudentAttendanceSession {
 
   schoolId Int
 
+  // Nullable so that sessions created before this field existed stay valid.
+  // New sessions always get the academic year resolved at marking time.
+  academicYearId Int?
+
   classId Int
 
   sectionId Int?
 
   markedById Int
 
+  // Last user who edited this session's records (audit, no FK on purpose)
+  updatedById Int?
+
   attendanceDate DateTime @db.Date
+
+  // Locked sessions can only be edited by SCHOOL_ADMIN / SUPER_ADMIN
+  isLocked Boolean @default(false)
 
   /////////////////////////////////////////////////////////////
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation("SchoolStudentAttendanceSessions", fields: [schoolId], references: [id])
+  school School @relation("SchoolStudentAttendanceSessions", fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  academicYear AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  section Section? @relation(fields: [sectionId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  markedBy User @relation(fields: [markedById], references: [id])
+  section Section? @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+
+  markedBy User @relation(fields: [markedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   records StudentAttendanceRecord[]
 
@@ -375,8 +617,13 @@ model StudentAttendanceSession {
 
   /////////////////////////////////////////////////////////////
 
+  updatedBy User? @relation("updatedSessions", fields: [updatedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([schoolId, classId, sectionId, attendanceDate])
+  @@unique([id, schoolId])
   @@index([schoolId, attendanceDate])
+  @@index([schoolId, academicYearId, attendanceDate])
+  @@index([classId, sectionId, attendanceDate])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -398,9 +645,9 @@ model StudentAttendanceRecord {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  session StudentAttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session StudentAttendanceSession @relation(fields: [sessionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
   /////////////////////////////////////////////////////////////
 
   createdAt DateTime @default(now())
@@ -409,8 +656,101 @@ model StudentAttendanceRecord {
 
   /////////////////////////////////////////////////////////////
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([sessionId, studentId])
   @@index([studentId])
+  @@index([sessionId, status])
+}
+
+///////////////////////////////////////////////////////////////
+// SCHOOL HOLIDAYS (non-working days, per school)
+///////////////////////////////////////////////////////////////
+
+model SchoolHoliday {
+  id Int @id @default(autoincrement())
+
+  schoolId Int
+
+  academicYearId Int?
+
+  title String
+
+  description String?
+
+  type HolidayType @default(HOLIDAY)
+
+  // Inclusive date range; single-day holidays use startDate == endDate
+  startDate DateTime @db.Date
+
+  endDate DateTime @db.Date
+
+  createdById Int?
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  academicYear AcademicYear? @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  createdBy User? @relation("createdHolidays", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, startDate, endDate])
+  @@index([schoolId, academicYearId])
+}
+
+enum HolidayType {
+  HOLIDAY
+  VACATION
+  EXAM_BREAK
+  OTHER
+}
+
+///////////////////////////////////////////////////////////////
+// ATTENDANCE POLICY (one per school)
+///////////////////////////////////////////////////////////////
+
+model AttendancePolicy {
+  id Int @id @default(autoincrement())
+
+  schoolId Int @unique
+
+  // Comma separated JS weekday numbers (0 = Sunday ... 6 = Saturday)
+  weeklyOffDays String @default("0")
+
+  // Attendance credit for a LATE mark (1 = full day, 0.5 = half day)
+  lateWeight Float @default(1)
+
+  // Every N late marks deduct one attendance day (0 = disabled)
+  latesPerAbsent Int @default(0)
+
+  // Attendance credit for a HALF_DAY mark
+  halfDayWeight Float @default(0.5)
+
+  // How approved leave affects the percentage
+  leaveTreatment LeaveTreatment @default(EXCLUDE_FROM_WORKING_DAYS)
+
+  // Threshold used to flag low attendance
+  minAttendancePercent Float @default(75)
+
+  // TEACHER can edit attendance up to N days after the date (0 = same day only)
+  teacherEditWindowDays Int @default(0)
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
+
+enum LeaveTreatment {
+  EXCLUDE_FROM_WORKING_DAYS
+  COUNT_AS_ABSENT
+  COUNT_AS_PRESENT
 }
 
 ///////////////////////////////////////////////////////////////
@@ -438,9 +778,9 @@ model EmployeeAttendance {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation("SchoolEmployeeAttendances", fields: [schoolId], references: [id])
+  school School @relation("SchoolEmployeeAttendances", fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  employee User @relation(fields: [employeeId], references: [id])
+  employee User @relation(fields: [employeeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -452,6 +792,7 @@ model EmployeeAttendance {
 
   @@unique([employeeId, attendanceDate])
   @@index([schoolId, attendanceDate])
+  @@index([schoolId, employeeId, attendanceDate])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -479,56 +820,280 @@ enum EmployeeAttendanceStatus {
   HOLIDAY
 }
 
+// ///////////////////////////////////////////////////////////////
+// // 🔐 AUTH & RBAC
+// ///////////////////////////////////////////////////////////////
+
+// model User {
+//   id       Int    @id @default(autoincrement())
+//   name     String
+//   email    String @unique
+//   password String
+
+//   isActive      Boolean    @default(true)
+//   isDeleted     Boolean    @default(false)
+//   emailVerified Boolean    @default(false)
+//   schoolId      Int?
+//   /////////////////////////////////////////////////////////////
+//   // RELATIONS
+//   /////////////////////////////////////////////////////////////
+//   school        School?    @relation(fields: [schoolId], references: [id])
+//   teacher       Teacher?
+//   student       Student?
+//   parent        Parent?
+//   roles         UserRole[]
+//   tokens        Token[]
+//   // reports Report[]
+//   // userPermissions UserPermission[]
+//   // paymentReceipts PaymentReceipt[]
+//   // markedAttendances StudentAttendanceSession[]
+//   // employeeAttendanceRecords EmployeeAttendance[]
+
+//   reports Report[]
+
+//   userPermissions UserPermission[]
+
+//   // paymentReceipts PaymentReceipt[]
+
+//   // paymentsCollected Payment[]
+//   // refundsProcessed Refund[]
+//   auditLogs       AuditLog[]
+//   paymentReceipts PaymentReceipt[] @relation("PaymentReceiptReceivedBy")
+
+//   paymentsCollected Payment[] @relation("PaymentCollectedBy")
+
+//   refundsProcessed Refund[] @relation("RefundProcessedBy")
+
+//   markedAttendances         StudentAttendanceSession[]
+//   employeeAttendanceRecords EmployeeAttendance[]
+//   lateFeeWaiversProcessed   LateFeeWaiver[]
+//   /////////////////////////////////////////////////////////////
+//   createdAt                 DateTime                   @default(now())
+//   updatedAt                 DateTime                   @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// model Role {
+//   id Int @id @default(autoincrement())
+
+//   name String
+
+//   schoolId Int?
+
+//   profileType String?
+
+//   users UserRole[]
+
+//   permissions RolePermission[]
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+
+//   @@unique([name, schoolId])
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// model Permission {
+//   id Int @id @default(autoincrement())
+
+//   key String @unique
+
+//   description String?
+
+//   roles RolePermission[]
+
+//   userPermissions UserPermission[]
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// model UserRole {
+//   userId Int
+
+//   roleId Int
+
+//   user User @relation(fields: [userId], references: [id])
+
+//   role Role @relation(fields: [roleId], references: [id])
+
+//   @@id([userId, roleId])
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// model UserPermission {
+//   id Int @id @default(autoincrement())
+
+//   userId Int
+
+//   permissionId Int
+
+//   granted Boolean @default(true)
+
+//   user User @relation(fields: [userId], references: [id])
+
+//   permission Permission @relation(fields: [permissionId], references: [id])
+
+//   @@unique([userId, permissionId])
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// model RolePermission {
+//   roleId Int
+
+//   permissionId Int
+
+//   role Role @relation(fields: [roleId], references: [id])
+
+//   permission Permission @relation(fields: [permissionId], references: [id])
+
+//   @@id([roleId, permissionId])
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// model Token {
+//   id        Int       @id @default(autoincrement())
+//   userId    Int
+//   tokenHash String    @unique
+//   type      TokenType
+//   expiresAt DateTime
+//   isUsed    Boolean   @default(false)
+//   isRevoked Boolean   @default(false)
+//   userAgent String?
+//   ipAddress String?
+//   createdAt DateTime  @default(now())
+//   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+//   @@index([userId, type])
+// }
+
+// ///////////////////////////////////////////////////////////////
+// enum TokenType {
+//   ACCESS
+//   REFRESH
+//   RESET_PASSWORD
+//   VERIFY_EMAIL
+//   SET_PASSWORD
+// }
+
 ///////////////////////////////////////////////////////////////
 // 🔐 AUTH & RBAC
 ///////////////////////////////////////////////////////////////
+// Login: School Code + (mobile | email) + password (OTP login nahi)
+// Super Admin: schoolId = null
 
 model User {
-  id       Int    @id @default(autoincrement())
-  name     String
-  email    String @unique
-  password String
+  employmentPeriodActions EmploymentPeriod[] @relation("EmploymentPeriod_actor")
 
-  isActive      Boolean    @default(true)
-  isDeleted     Boolean    @default(false)
-  emailVerified Boolean    @default(false)
-  schoolId      Int?
+  guardianChangeActions GuardianChange[] @relation("GuardianChange_actor")
+
+  admissionDecisionActions AdmissionDecision[] @relation("AdmissionDecision_actor")
+
+  enrollmentPlacementActions EnrollmentPlacement[] @relation("EnrollmentPlacement_actor")
+
+  privateDocumentActions PrivateDocument[] @relation("PrivateDocument_actor")
+
+  suspendedAt DateTime?
+
+  endedPeriods EmploymentPeriod[] @relation("EmploymentPeriod_endedBy")
+
+  endedPlacements EnrollmentPlacement[] @relation("EnrollmentPlacement_endedBy")
+
+  verifiedDocuments PrivateDocument[] @relation("PrivateDocument_verifiedBy")
+
+  yearChanges AcademicYear[] @relation("AcademicYear_changedBy")
+
+  publishedEditions SyllabusEdition[] @relation("SyllabusEdition_publishedBy")
+
+  publishedSchedules TimetableVersion[] @relation("TimetableVersion_publishedBy")
+
+  id Int @id @default(autoincrement())
+
+  name String
+
+  // Mobile primary identity hai. Migration: pehle nullable, backfill, phir required.
+  mobile String?
+  // Optional: students / parents ke paas email na bhi ho
+  email  String?
+
+  // bcrypt/argon2 HASH, raw password kabhi nahi
+  password           String
+  mustChangePassword Boolean @default(false)
+
+  isActive      Boolean @default(true)
+  isDeleted     Boolean @default(false)
+  emailVerified Boolean @default(false)
+
+  // Brute-force protection
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+
+  createdById Int?
+
+  schoolId Int?
+
   /////////////////////////////////////////////////////////////
   // RELATIONS
   /////////////////////////////////////////////////////////////
-  school        School?    @relation(fields: [schoolId], references: [id])
-  teacher       Teacher?
-  student       Student?
-  parent        Parent?
-  roles         UserRole[]
-  tokens        Token[]
-  // reports Report[]  
-  // userPermissions UserPermission[]
-  // paymentReceipts PaymentReceipt[]
-  // markedAttendances StudentAttendanceSession[]
-  // employeeAttendanceRecords EmployeeAttendance[]
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  reports Report[]
+  teacher Teacher?
+  student Student?
+  parent  Parent?
 
+  roles           UserRole[]
   userPermissions UserPermission[]
+  tokens          Token[]
 
-  // paymentReceipts PaymentReceipt[]
+  reports   Report[]
+  auditLogs AuditLog[]
 
-  // paymentsCollected Payment[]
-  // refundsProcessed Refund[]
-
-  paymentReceipts PaymentReceipt[] @relation("PaymentReceiptReceivedBy")
-
-  paymentsCollected Payment[] @relation("PaymentCollectedBy")
-
-  refundsProcessed Refund[] @relation("RefundProcessedBy")
+  paymentReceipts   PaymentReceipt[] @relation("PaymentReceiptReceivedBy")
+  paymentsCollected Payment[]        @relation("PaymentCollectedBy")
+  refundsProcessed  Refund[]         @relation("RefundProcessedBy")
 
   markedAttendances         StudentAttendanceSession[]
   employeeAttendanceRecords EmployeeAttendance[]
   lateFeeWaiversProcessed   LateFeeWaiver[]
+
   /////////////////////////////////////////////////////////////
-  createdAt                 DateTime                   @default(now())
-  updatedAt                 DateTime                   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  staff Staff?
+
+  createdBy User? @relation("createdUsers", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  createdUsers User[] @relation("createdUsers")
+
+  createdSchools School[] @relation("createdSchools")
+
+  reviewedRequests SchoolRequest[] @relation("reviewedRequests")
+
+  requestedChanges SubscriptionChange[] @relation("requestedChanges")
+
+  createdHolidays SchoolHoliday[] @relation("createdHolidays")
+
+  updatedSessions StudentAttendanceSession[] @relation("updatedSessions")
+
+  createdFeeRefunds FeeRefund[] @relation("createdFeeRefunds")
+
+  // Same mobile/email alag schools me allowed, ek school me nahi.
+  // NOTE: schoolId = NULL (Super Admin) pe Postgres unique nahi lagata,
+  // uske liye migration SQL me partial unique index lagao.
+  @@unique([schoolId, mobile])
+  @@unique([schoolId, email])
+  @@unique([id, schoolId])
+  @@index([schoolId, isActive])
+  @@index([mobile])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -536,11 +1101,17 @@ model User {
 model Role {
   id Int @id @default(autoincrement())
 
-  name String
+  name        String
+  description String?
 
+  // null = system/global role (SUPER_ADMIN, SCHOOL_ADMIN, ...)
   schoolId Int?
+  school   School? @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  profileType String?
+  // System role: school delete/edit nahi kar sakta
+  isSystem Boolean @default(false)
+
+  profileType String? // TEACHER / STUDENT / PARENT / STAFF
 
   users UserRole[]
 
@@ -549,7 +1120,9 @@ model Role {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // NOTE: schoolId = NULL pe unique kaam nahi karta, partial index lagao
   @@unique([name, schoolId])
+  @@index([schoolId])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -557,7 +1130,7 @@ model Role {
 model Permission {
   id Int @id @default(autoincrement())
 
-  key String @unique
+  key String @unique // e.g. "fees.collect", "student.create"
 
   description String?
 
@@ -576,14 +1149,16 @@ model UserRole {
 
   roleId Int
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  role Role @relation(fields: [roleId], references: [id])
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([userId, roleId])
+  @@index([roleId])
 }
 
 ///////////////////////////////////////////////////////////////
+// Per-user override: granted=false se role ki permission hata sakte ho
 
 model UserPermission {
   id Int @id @default(autoincrement())
@@ -594,11 +1169,12 @@ model UserPermission {
 
   granted Boolean @default(true)
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  permission Permission @relation(fields: [permissionId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@unique([userId, permissionId])
+  @@index([permissionId])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -608,14 +1184,17 @@ model RolePermission {
 
   permissionId Int
 
-  role Role @relation(fields: [roleId], references: [id])
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
-  permission Permission @relation(fields: [permissionId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
+  @@index([permissionId])
 }
 
 ///////////////////////////////////////////////////////////////
+// TOKENS (refresh / reset / verify). Sirf hash store hota hai.
+// ACCESS token JWT hi rakho (stateless), DB me store karna zaroori nahi.
 
 model Token {
   id        Int       @id @default(autoincrement())
@@ -631,6 +1210,7 @@ model Token {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type])
+  @@index([expiresAt])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -777,15 +1357,18 @@ model Exam {
   // RELATIONS
   // =====================================
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  section Section? @relation(fields: [sectionId], references: [id])
+  section Section? @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
 
   subjects ExamSubject[]
+
+  @@unique([id, schoolId])
+  @@index([schoolId, academicYearId, classId])
 }
 
 /////////////////////////////
@@ -813,9 +1396,9 @@ model ExamSubject {
   // RELATIONS
   // =====================================
 
-  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  exam Exam @relation(fields: [examId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  subject Subject @relation(fields: [subjectId], references: [id])
+  subject Subject @relation(fields: [subjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   marks ExamMark[]
 
@@ -823,7 +1406,12 @@ model ExamSubject {
   // UNIQUE
   // =====================================
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([examId, subjectId])
+  @@unique([id, schoolId])
 }
 
 /////////////////////////////
@@ -849,13 +1437,17 @@ model ExamMark {
   // RELATIONS
   // =====================================
 
-  examSubject ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
+  examSubject ExamSubject @relation(fields: [examSubjectId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   // =====================================
   // UNIQUE
   // =====================================
+
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([examSubjectId, studentId])
 }
@@ -896,14 +1488,14 @@ model FeeHead {
 
   isOptional Boolean @default(false)
 
-  frequency DiscountApplyType @default(MONTHLY)
-  isActive  Boolean           @default(true)
+  frequency FeeFrequency @default(MONTHLY)
+  isActive  Boolean      @default(true)
 
   /////////////////////////////////////////////////////////////
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   feeStructureItems FeeStructureItem[]
 
@@ -920,6 +1512,7 @@ model FeeHead {
   /////////////////////////////////////////////////////////////
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId])
 }
 
@@ -946,11 +1539,11 @@ model FeeStructure {
   // FEES
   /////////////////////////////////////////////////////////////
 
-  monthlyFee Float @default(0)
+  monthlyFee Decimal @default(0) @db.Decimal(12, 2)
 
-  yearlyFee Float @default(0)
+  yearlyFee Decimal @default(0) @db.Decimal(12, 2)
 
-  oneTimeFee Float @default(0)
+  oneTimeFee Decimal @default(0) @db.Decimal(12, 2)
 
   dueDay Int
 
@@ -960,11 +1553,11 @@ model FeeStructure {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   items FeeStructureItem[]
 
@@ -979,6 +1572,7 @@ model FeeStructure {
   /////////////////////////////////////////////////////////////
 
   @@unique([schoolId, academicYearId, classId])
+  @@unique([id, schoolId])
   @@index([schoolId])
   @@index([classId])
   @@index([academicYearId])
@@ -1005,9 +1599,9 @@ model FeeStructureItem {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+  feeStructure FeeStructure @relation(fields: [feeStructureId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
+  feeHead FeeHead @relation(fields: [feeHeadId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -1016,6 +1610,10 @@ model FeeStructureItem {
   updatedAt DateTime @updatedAt
 
   /////////////////////////////////////////////////////////////
+
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([feeStructureId, feeHeadId])
   @@index([feeStructureId])
@@ -1077,20 +1675,20 @@ model StudentFee {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id])
+  feeStructure FeeStructure @relation(fields: [feeStructureId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   items StudentFeeItem[]
 
   // receipts PaymentReceipt[]
 
   payments Payment[]
-  receipts PaymentReceipt[]
+  // receipts PaymentReceipt[]
   // refunds   Refund[]
-  refunds  Refund[]         @relation("StudentFeeRefunds")
+  refunds  Refund[]  @relation("StudentFeeRefunds")
 
   feeRefunds FeeRefund[] @relation("StudentFeeFeeRefunds")
 
@@ -1104,10 +1702,16 @@ model StudentFee {
 
   /////////////////////////////////////////////////////////////
 
+  lateFeeWaived Decimal @default(0) @db.Decimal(10, 2)
+
   @@unique([studentId, feeStructureId, month, year])
+  @@unique([id, schoolId, studentId])
+  @@unique([id, schoolId])
   @@index([studentId])
   @@index([schoolId])
   @@index([status])
+  @@index([schoolId, status, dueDate])
+  @@index([schoolId, studentId, status])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -1129,9 +1733,9 @@ model StudentFeeItem {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
+  studentFee StudentFee @relation(fields: [studentFeeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
+  feeHead FeeHead @relation(fields: [feeHeadId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -1139,61 +1743,14 @@ model StudentFeeItem {
 
   /////////////////////////////////////////////////////////////
 
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([studentFeeId, feeHeadId])
   @@index([studentFeeId])
   @@index([feeHeadId])
 }
-
-///////////////////////////////////////////////////////////////
-// 💳 PAYMENT RECEIPT
-///////////////////////////////////////////////////////////////
-
-// model PaymentReceipt {
-//   id Int @id @default(autoincrement())
-
-//   /////////////////////////////////////////////////////////////
-
-//   schoolId Int
-
-//   studentFeeId Int
-
-//   receiptNo String @unique
-
-//   amount Float
-
-//   paymentDate DateTime @default(now())
-
-//   paymentMethod PaymentMethod
-
-//   transactionId String?
-
-//   remarks String?
-
-//   receivedById Int?
-
-//   status PaymentTransactionStatus @default(SUCCESS)
-
-//   /////////////////////////////////////////////////////////////
-//   // RELATIONS
-//   /////////////////////////////////////////////////////////////
-
-//   school School    @relation(fields: [schoolId], references: [id])
-
-//   studentFee StudentFee    @relation(fields: [studentFeeId], references: [id])
-
-//   receivedBy User?    @relation(fields: [receivedById], references: [id])
-
-//   /////////////////////////////////////////////////////////////
-
-//   createdAt DateTime @default(now())
-
-//   @@index([schoolId])
-
-//   @@index([studentFeeId])
-
-//   @@index([paymentDate])
-
-//   @@map("paymentreceipt")
-// }
 
 model Report {
   id          Int        @id @default(autoincrement())
@@ -1204,8 +1761,8 @@ model Report {
   generatedBy Int
   createdAt   DateTime   @default(now())
 
-  school School @relation(fields: [schoolId], references: [id])
-  user   User   @relation(fields: [generatedBy], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user   User   @relation(fields: [generatedBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([schoolId])
 }
@@ -1225,7 +1782,7 @@ model Scholarship {
 
   type ScholarshipType
 
-  amount Float
+  amount Decimal @db.Decimal(12, 2)
 
   description String?
 
@@ -1235,7 +1792,7 @@ model Scholarship {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   studentScholarships StudentScholarship[]
 
@@ -1246,6 +1803,7 @@ model Scholarship {
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId])
 }
 
@@ -1268,11 +1826,11 @@ model StudentScholarship {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  scholarship Scholarship @relation(fields: [scholarshipId], references: [id])
+  scholarship Scholarship @relation(fields: [scholarshipId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -1320,11 +1878,11 @@ model StudentDiscount {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
+  feeHead FeeHead @relation(fields: [feeHeadId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -1346,7 +1904,7 @@ model TransportRoute {
   name        String
   pickupPoint String?
 
-  amount Float
+  amount Decimal @db.Decimal(12, 2)
 
   isActive Boolean @default(true)
 
@@ -1354,7 +1912,7 @@ model TransportRoute {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   studentAcademicRecords StudentAcademicRecord[]
 
@@ -1365,6 +1923,7 @@ model TransportRoute {
   updatedAt DateTime @updatedAt
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId])
 }
 
@@ -1381,7 +1940,7 @@ model BookPackage {
 
   name String
 
-  amount Float
+  amount Decimal @db.Decimal(12, 2)
 
   isActive Boolean @default(true)
 
@@ -1389,9 +1948,9 @@ model BookPackage {
   // RELATIONS
   /////////////////////////////////////////////////////////////
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  class Class @relation(fields: [classId], references: [id])
+  class Class @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   /////////////////////////////////////////////////////////////
 
@@ -1425,7 +1984,15 @@ model FeeRefund {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  studentFee StudentFee @relation("StudentFeeFeeRefunds", fields: [studentFeeId], references: [id])
+  studentFee StudentFee @relation("StudentFeeFeeRefunds", fields: [studentFeeId, schoolId, studentId], references: [id, schoolId, studentId], onDelete: Restrict, onUpdate: Restrict)
+
+  creator User? @relation("createdFeeRefunds", fields: [createdBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, studentId])
 }
 
 model LateFeeWaiver {
@@ -1437,9 +2004,11 @@ model LateFeeWaiver {
   waivedBy     Int
   waivedAt     DateTime @default(now())
 
-  school     School     @relation(fields: [schoolId], references: [id])
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
-  user       User       @relation(fields: [waivedBy], references: [id])
+  school     School     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  studentFee StudentFee @relation(fields: [studentFeeId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  user       User       @relation(fields: [waivedBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, studentFeeId])
 }
 
 // =====================================================
@@ -1475,78 +2044,48 @@ model Payment {
   updatedAt DateTime @updatedAt
 
   // Relations
-  school     School     @relation(fields: [schoolId], references: [id])
-  student    Student    @relation(fields: [studentId], references: [id])
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
+  school     School     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student    Student    @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  studentFee StudentFee @relation(fields: [studentFeeId, schoolId, studentId], references: [id, schoolId, studentId], onDelete: Restrict, onUpdate: Restrict)
 
-  collector User? @relation("PaymentCollectedBy", fields: [collectedBy], references: [id])
+  collector User? @relation("PaymentCollectedBy", fields: [collectedBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   receipts PaymentReceipt[]
   refunds  Refund[]
 
+  @@unique([schoolId, transactionId])
+  @@unique([id, schoolId])
+  @@unique([id, schoolId, studentId, studentFeeId])
   @@index([schoolId])
   @@index([studentId])
   @@index([studentFeeId])
   @@index([transactionId])
   @@index([paymentDate])
   @@index([status])
+  @@index([schoolId, paymentDate, status])
 }
 
 // =====================================================
 // PAYMENT RECEIPT
 // =====================================================
-
-// model PaymentReceipt {
-//   id           Int      @id @default(autoincrement())
-
-//   schoolId     Int
-//   studentId    Int
-//   studentFeeId Int
-//   paymentId    Int
-
-//   receiptNo    String   @unique @db.VarChar(100)
-
-//   amount       Decimal  @db.Decimal(12, 2)
-
-//   issuedAt     DateTime @default(now())
-
-//   remarks      String?  @db.Text
-
-//   createdAt    DateTime @default(now())
-//   updatedAt    DateTime @updatedAt
-
-//   // Relations
-//   school       School      @relation(fields: [schoolId], references: [id])
-//   student      Student     @relation(fields: [studentId], references: [id])
-// //   studentFee   StudentFee  @relation(fields: [studentFeeId], references: [id])
-// studentFee StudentFee @relation(fields: [studentFeeId],references: [id])
-//   payment      Payment     @relation(fields: [paymentId], references: [id])
-
-//   @@index([schoolId])
-//   @@index([studentId])
-//   @@index([studentFeeId])
-//   @@index([paymentId])
-//   @@index([issuedAt])
-// }
-
 model PaymentReceipt {
   id Int @id @default(autoincrement())
 
-  schoolId     Int
-  studentId    Int?
-  studentFeeId Int
-  paymentId    Int?
+  schoolId  Int
+  // studentId    Int?
+  // studentFeeId Int
+  paymentId Int
 
-  receiptNo String  @unique @db.VarChar(191)
-  amount    Decimal @db.Decimal(12, 2)
+  receiptNo String @unique @db.VarChar(191)
+  // amount    Decimal @db.Decimal(12, 2)
 
-  paymentDate DateTime @default(now())
-  issuedAt    DateTime @default(now())
+  // paymentDate DateTime @default(now())
+  issuedAt DateTime @default(now())
 
-  paymentMethod PaymentMethod
+  // paymentMethod PaymentMethod
 
-  transactionId String? @db.VarChar(191)
-  remarks       String? @db.VarChar(191)
+  // transactionId String? @db.VarChar(191)
+  // remarks       String? @db.VarChar(191)
 
   receivedById Int?
 
@@ -1555,67 +2094,25 @@ model PaymentReceipt {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  school     School     @relation(fields: [schoolId], references: [id])
-  student    Student?   @relation(fields: [studentId], references: [id])
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
-  payment    Payment?   @relation(fields: [paymentId], references: [id])
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  // student    Student?   @relation(fields: [studentId], references: [id])
+  // studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
+  payment Payment @relation(fields: [paymentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-  receivedBy User? @relation("PaymentReceiptReceivedBy", fields: [receivedById], references: [id])
+  receivedBy User? @relation("PaymentReceiptReceivedBy", fields: [receivedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([schoolId])
-  @@index([studentId])
-  @@index([studentFeeId])
+  // @@index([studentId])
+  // @@index([studentFeeId])
   @@index([paymentId])
   @@index([receivedById])
-  @@index([paymentDate])
+  // @@index([paymentDate])
   @@index([issuedAt])
 }
 
 // =====================================================
 // PAYMENT REFUND
 // =====================================================
-
-// model Refund {
-//   id            Int      @id @default(autoincrement())
-
-//   schoolId      Int
-//   studentId     Int
-//   studentFeeId  Int
-//   paymentId     Int
-
-//   amount        Decimal  @db.Decimal(12, 2)
-
-//   reason        String   @db.Text
-
-//   refundMethod  PaymentMethod
-
-//   status        RefundStatus @default(PENDING)
-
-//   transactionId String?  @db.VarChar(150)
-
-//   refundedBy    Int?
-
-//   refundDate    DateTime?
-
-//   createdAt     DateTime @default(now())
-//   updatedAt     DateTime @updatedAt
-
-//   // Relations
-//   school        School     @relation(fields: [schoolId], references: [id])
-//   student       Student    @relation(fields: [studentId], references: [id])
-//   studentFee    StudentFee @relation(fields: [studentFeeId], references: [id])
-//   payment       Payment    @relation(fields: [paymentId], references: [id])
-
-//   refundedUser  User?      @relation("RefundProcessedBy", fields: [refundedBy], references: [id] )
-
-//   @@index([schoolId])
-//   @@index([studentId])
-//   @@index([studentFeeId])
-//   @@index([paymentId])
-//   @@index([status])
-//   @@index([refundDate])
-// }
-
 model Refund {
   id Int @id @default(autoincrement())
 
@@ -1642,24 +2139,59 @@ model Refund {
   updatedAt DateTime @updatedAt
 
   // Relations
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   // IMPORTANT:
   // Named relation because StudentFee also has FeeRefund relation
-  studentFee StudentFee @relation("StudentFeeRefunds", fields: [studentFeeId], references: [id])
+  studentFee StudentFee @relation("StudentFeeRefunds", fields: [studentFeeId, schoolId, studentId], references: [id, schoolId, studentId], onDelete: Restrict, onUpdate: Restrict)
 
-  payment Payment @relation(fields: [paymentId], references: [id])
+  payment Payment @relation(fields: [paymentId, schoolId, studentId, studentFeeId], references: [id, schoolId, studentId, studentFeeId], onDelete: Restrict, onUpdate: Restrict)
 
-  refundedUser User? @relation("RefundProcessedBy", fields: [refundedBy], references: [id])
+  refundedUser User? @relation("RefundProcessedBy", fields: [refundedBy, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
+  @@unique([schoolId, transactionId])
   @@index([schoolId])
   @@index([studentId])
   @@index([studentFeeId])
   @@index([paymentId])
   @@index([status])
   @@index([refundDate])
+  @@index([schoolId, status, createdAt])
+}
+
+model AuditLog {
+  id Int @id @default(autoincrement())
+
+  schoolId Int?
+  userId   Int?
+
+  action   String @db.VarChar(191)
+  entity   String @db.VarChar(191)
+  entityId Int?
+
+  oldData Json?
+  newData Json?
+
+  description String? @db.Text
+
+  ipAddress String? @db.VarChar(45)
+  userAgent String? @db.Text
+
+  createdAt DateTime @default(now())
+
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId])
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([schoolId, createdAt])
+  @@index([schoolId, entity, entityId])
 }
 
 // =====================================================
@@ -1680,6 +2212,366 @@ enum PaymentReceiptStatus {
   PENDING
 }
 
+model EmploymentPeriod {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("EmploymentPeriod_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacherId Int?
+
+  teacher Teacher? @relation("EmploymentPeriod_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  staffId Int?
+
+  staff Staff? @relation("EmploymentPeriod_staff", fields: [staffId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  designationId   Int?
+  designationName String?
+  employmentType  String?
+  status          EmploymentStatus
+  startedAt       DateTime
+  endedAt         DateTime?
+  endStatus       EmploymentStatus?
+  endedById       Int?
+  reason          String?
+
+  designation Designation? @relation("EmploymentPeriod_designation", fields: [designationId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  endedBy User? @relation("EmploymentPeriod_endedBy", fields: [endedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, teacherId, startedAt])
+  @@index([schoolId, staffId, startedAt])
+}
+
+model GuardianChange {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("GuardianChange_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  relationship String? @db.VarChar(80)
+  isPrimary    Boolean @default(false)
+  isEmergency  Boolean @default(false)
+  authorized   Boolean @default(true)
+  isActive     Boolean @default(true)
+  studentId    Int
+  parentId     Int
+
+  link StudentParent @relation("GuardianChange_link", fields: [studentId, parentId, schoolId], references: [studentId, parentId, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, studentId, parentId, id])
+}
+
+model AdmissionDecision {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("AdmissionDecision_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  admissionId Int
+  operation   String
+  status      AdmissionStatus
+  reason      String?
+  verified    Boolean?
+
+  admission Admission @relation("AdmissionDecision_admission", fields: [admissionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, admissionId, id])
+}
+
+model EnrollmentPlacement {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("EnrollmentPlacement_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  recordId       Int
+  academicYearId Int
+  classId        Int
+  sectionId      Int?
+  rollNumber     Int
+  startedAt      DateTime
+  endedAt        DateTime?
+  reason         String?
+  endedById      Int?
+
+  record StudentAcademicRecord @relation("EnrollmentPlacement_record", fields: [recordId, schoolId, academicYearId], references: [id, schoolId, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+
+  class Class @relation("EnrollmentPlacement_class", fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  section Section? @relation("EnrollmentPlacement_section", fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+
+  endedBy User? @relation("EnrollmentPlacement_endedBy", fields: [endedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, recordId, startedAt])
+  @@index([schoolId, academicYearId, classId, sectionId, startedAt], map: "ix_placement_scope")
+}
+
+model PrivateDocument {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  actorId   Int?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("PrivateDocument_actor", fields: [actorId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  teacherId Int?
+
+  teacher Teacher? @relation("PrivateDocument_teacher", fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  staffId Int?
+
+  staff Staff? @relation("PrivateDocument_staff", fields: [staffId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  studentId Int?
+
+  student Student? @relation("PrivateDocument_student", fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  parentId Int?
+
+  parent Parent? @relation("PrivateDocument_parent", fields: [parentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  admissionId Int?
+
+  admission Admission? @relation("PrivateDocument_admission", fields: [admissionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  category     String
+  originalName String
+  storageKey   String    @unique
+  contentType  String
+  sizeBytes    Int
+  checksum     String    @db.Char(64)
+  verified     Boolean?
+  verifiedAt   DateTime?
+  verifiedById Int?
+  deletedAt    DateTime?
+
+  verifiedBy User? @relation("PrivateDocument_verifiedBy", fields: [verifiedById, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, teacherId, deletedAt])
+  @@index([schoolId, staffId, deletedAt])
+  @@index([schoolId, studentId, deletedAt])
+  @@index([schoolId, parentId, deletedAt])
+  @@index([schoolId, admissionId, deletedAt])
+  @@index([schoolId, deletedAt])
+}
+
+// ///////////////////////////////////////////////////////////////
+// // 🏫 SCHOOL
+// ///////////////////////////////////////////////////////////////
+
+// model School {
+//   id Int @id @default(autoincrement())
+
+//   name  String
+//   email String  @unique
+//   phone String?
+
+//   status SchoolStatus @default(PENDING)
+
+//   /////////////////////////////////////////////////////////////
+//   // RELATIONS
+//   /////////////////////////////////////////////////////////////
+
+//   users User[]
+
+//   teachers Teacher[]
+
+//   students Student[]
+
+//   parents Parent[]
+
+//   classes Class[]
+
+//   sections Section[]
+
+//   academicYears AcademicYear[]
+
+//   admissions Admission[]
+
+//   periods Period[]
+
+//   days Day[]
+
+//   timings SchoolTiming[]
+
+//   timetables Timetable[]
+
+//   exams   Exam[]
+//   reports Report[]
+
+//   feeHeads FeeHead[]
+
+//   feeStructures FeeStructure[]
+
+//   studentFees StudentFee[]
+
+//   // paymentReceipts     PaymentReceipt[]
+//   payments        Payment[]
+//   paymentReceipts PaymentReceipt[]
+//   refunds         Refund[]
+
+//   scholarships Scholarship[]
+
+//   studentScholarships StudentScholarship[]
+
+//   studentDiscounts StudentDiscount[]
+
+//   transportRoutes TransportRoute[]
+
+//   bookPackages BookPackage[]
+
+//   subscriptions SchoolSubscription[]
+
+//   academicRecords StudentAcademicRecord[]
+//   auditLogs       AuditLog[]
+
+//   studentAttendanceSessions StudentAttendanceSession[] @relation("SchoolStudentAttendanceSessions")
+
+//   employeeAttendances EmployeeAttendance[] @relation("SchoolEmployeeAttendances")
+//   lateFeeWaivers      LateFeeWaiver[]
+
+//   // Attendance module
+//   schoolHolidays   SchoolHoliday[]
+//   attendancePolicy AttendancePolicy?
+
+//   // Report branding (used in printed / exported reports)
+//   logo    String? @db.Text
+//   address String? @db.VarChar(500)
+//   /////////////////////////////////////////////////////////////
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // SCHOOL STATUS
+// ///////////////////////////////////////////////////////////////
+
+// enum SchoolStatus {
+//   PENDING
+//   ACTIVE
+//   BLOCKED
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // PLAN
+// ///////////////////////////////////////////////////////////////
+
+// model Plan {
+//   id Int @id @default(autoincrement())
+
+//   name String @unique
+
+//   price Float
+
+//   duration Int
+
+//   features Json
+
+//   subscriptions SchoolSubscription[]
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // SUBSCRIPTION
+// ///////////////////////////////////////////////////////////////
+
+// model SchoolSubscription {
+//   id Int @id @default(autoincrement())
+
+//   schoolId Int
+
+//   planId Int
+
+//   startDate DateTime
+
+//   endDate DateTime
+
+//   status SubscriptionStatus
+
+//   school School @relation(fields: [schoolId], references: [id])
+
+//   plan Plan @relation(fields: [planId], references: [id])
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum SubscriptionStatus {
+//   ACTIVE
+//   EXPIRED
+//   CANCELLED
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // SCHOOL REQUEST
+// ///////////////////////////////////////////////////////////////
+
+// model SchoolRequest {
+//   id Int @id @default(autoincrement())
+
+//   schoolName String
+
+//   email String
+
+//   phone String
+
+//   status RequestStatus @default(PENDING)
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum RequestStatus {
+//   PENDING
+//   APPROVED
+//   REJECTED
+// }
+
+// ///////////////////////////////////////////////////////////////
+// // TRANSACTION
+// ///////////////////////////////////////////////////////////////
+
+// model Transaction {
+//   id Int @id @default(autoincrement())
+
+//   schoolId Int
+
+//   amount Float
+
+//   gateway String
+
+//   reference String
+
+//   status PaymentStatus
+
+//   createdAt DateTime @default(now())
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum PaymentStatus {
+//   SUCCESS
+//   FAILED
+//   PENDING
+// }
+
 ///////////////////////////////////////////////////////////////
 // 🏫 SCHOOL
 ///////////////////////////////////////////////////////////////
@@ -1687,11 +2579,31 @@ enum PaymentReceiptStatus {
 model School {
   id Int @id @default(autoincrement())
 
+  // Login me use hoga (School Code + mobile/email + password), jaise DPS001
+  code String @unique
+
   name  String
   email String  @unique
   phone String?
 
-  status SchoolStatus @default(PENDING)
+  // Address (receipts / reports / invoices)
+  address String? @db.VarChar(500)
+  city    String?
+  state   String?
+  pincode String?
+
+  board String? // CBSE / ICSE / STATE
+  logo  String? @db.Text // file storage URL (base64 mat rakho)
+
+  // Optional: future subdomain / custom domain ke liye
+  slug     String? @unique
+  timezone String  @default("Asia/Kolkata")
+
+  status        SchoolStatus @default(PENDING)
+  blockedReason String?
+
+  // Super Admin jisne onboard kiya
+  createdById Int?
 
   /////////////////////////////////////////////////////////////
   // RELATIONS
@@ -1730,7 +2642,6 @@ model School {
 
   studentFees StudentFee[]
 
-  // paymentReceipts     PaymentReceipt[]
   payments        Payment[]
   paymentReceipts PaymentReceipt[]
   refunds         Refund[]
@@ -1745,18 +2656,63 @@ model School {
 
   bookPackages BookPackage[]
 
+  // SaaS billing
   subscriptions SchoolSubscription[]
+  transactions  SubscriptionTransaction[]
+  requests      SchoolRequest[]
 
   academicRecords StudentAcademicRecord[]
+  auditLogs       AuditLog[]
 
   studentAttendanceSessions StudentAttendanceSession[] @relation("SchoolStudentAttendanceSessions")
 
   employeeAttendances EmployeeAttendance[] @relation("SchoolEmployeeAttendances")
   lateFeeWaivers      LateFeeWaiver[]
+
+  // Attendance module
+  schoolHolidays   SchoolHoliday[]
+  attendancePolicy AttendancePolicy?
+
   /////////////////////////////////////////////////////////////
+
+  deletedAt DateTime? // soft delete
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  roles               Role[]
+  staff               Staff[]
+  designations        Designation[]
+  payrolls            Payroll[]
+  subscriptionChanges SubscriptionChange[]
+
+  createdBy User? @relation("createdSchools", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  grades Grade[]
+
+  subjects Subject[]
+
+  syllabuss Syllabus[]
+
+  feeRefunds FeeRefund[]
+
+  classTeachers ClassTeacher[]
+
+  teacherSubjects TeacherSubject[]
+
+  studentAttendanceRecords StudentAttendanceRecord[]
+
+  studentParents StudentParent[]
+
+  examSubjects ExamSubject[]
+
+  examMarks ExamMark[]
+
+  feeStructureItems FeeStructureItem[]
+
+  studentFeeItems StudentFeeItem[]
+
+  @@index([status])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -1773,23 +2729,6 @@ enum SchoolStatus {
 // PLAN
 ///////////////////////////////////////////////////////////////
 
-model Plan {
-  id Int @id @default(autoincrement())
-
-  name String @unique
-
-  price Float
-
-  duration Int
-
-  features Json
-
-  subscriptions SchoolSubscription[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
 ///////////////////////////////////////////////////////////////
 // SUBSCRIPTION
 ///////////////////////////////////////////////////////////////
@@ -1805,26 +2744,43 @@ model SchoolSubscription {
 
   endDate DateTime
 
+  // Snapshot: plan price badalne par purana record sahi rahe
+  priceAtPurchase Decimal @db.Decimal(12, 2)
+  currency        String  @default("INR")
+
   status SubscriptionStatus
 
-  school School @relation(fields: [schoolId], references: [id])
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   plan Plan @relation(fields: [planId], references: [id])
 
+  transactions SubscriptionTransaction[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  changesFrom SubscriptionChange[] @relation("SubscriptionChangeFrom")
+  changesTo   SubscriptionChange[] @relation("SubscriptionChangeTo")
+
+  @@unique([id, schoolId, planId])
+  @@unique([id, schoolId])
+  @@index([schoolId, status])
+  @@index([endDate])
+  @@index([schoolId, status, endDate])
 }
 
 ///////////////////////////////////////////////////////////////
 
 enum SubscriptionStatus {
+  TRIAL
+  PENDING_PAYMENT
   ACTIVE
   EXPIRED
   CANCELLED
 }
 
 ///////////////////////////////////////////////////////////////
-// SCHOOL REQUEST
+// SCHOOL REQUEST (lead / onboarding request)
 ///////////////////////////////////////////////////////////////
 
 model SchoolRequest {
@@ -1836,10 +2792,27 @@ model SchoolRequest {
 
   phone String
 
+  source String? // website / call / referral
+  notes  String?
+
   status RequestStatus @default(PENDING)
+
+  // Approve hone ke baad bana hua school
+  schoolId Int?
+  school   School? @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  // Super admin review info
+  reviewedById    Int?
+  reviewedAt      DateTime?
+  rejectionReason String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  reviewedBy User? @relation("reviewedRequests", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([email])
+  @@index([status])
 }
 
 ///////////////////////////////////////////////////////////////
@@ -1851,23 +2824,43 @@ enum RequestStatus {
 }
 
 ///////////////////////////////////////////////////////////////
-// TRANSACTION
+// SUBSCRIPTION TRANSACTION (platform billing, NOT student fees)
 ///////////////////////////////////////////////////////////////
 
-model Transaction {
+model SubscriptionTransaction {
   id Int @id @default(autoincrement())
 
-  schoolId Int
+  schoolId       Int
+  subscriptionId Int?
 
-  amount Float
+  amount   Decimal @db.Decimal(12, 2)
+  currency String  @default("INR")
 
-  gateway String
+  // RAZORPAY / STRIPE / MANUAL (offline: reference = UTR / cheque no.)
+  gateway          String
+  reference        String
+  gatewayPaymentId String?
 
-  reference String
+  status PaymentStatus @default(PENDING)
 
-  status PaymentStatus
+  // Webhook debugging ke liye
+  rawPayload Json?
+
+  school       School              @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscription SchoolSubscription? @relation(fields: [subscriptionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  change SubscriptionChange?
+
+  // Webhook retry pe duplicate na bane (idempotency)
+  @@unique([gateway, reference])
+  @@unique([gateway, gatewayPaymentId])
+  @@unique([id, schoolId])
+  @@index([schoolId, status])
+  @@index([subscriptionId])
+  @@map("transaction")
 }
 
 ///////////////////////////////////////////////////////////////
@@ -1876,1031 +2869,50 @@ enum PaymentStatus {
   SUCCESS
   FAILED
   PENDING
+  REFUNDED
 }
 
-///////////////////////////////////////////////////////////////
-// 👨‍🎓 STUDENT MODULE
-///////////////////////////////////////////////////////////////
-model Student {
-  id Int @id @default(autoincrement())
-  /////////////////////////////////////////////////////////////
-  // BASIC INFORMATION
-  /////////////////////////////////////////////////////////////
-
-  schoolId Int
-
-  userId Int? @unique
-
-  name String
-
-  profilePhoto String?
-
-  studentCode String @unique
-
-  dob DateTime?
-
-  gender Gender?
-
-  address String?
-
-  phoneNumber String?
-
-  email String?
-
-  /////////////////////////////////////////////////////////////
-  // STATUS
-  /////////////////////////////////////////////////////////////
-
-  isActive Boolean @default(true)
-
-  isDeleted Boolean @default(false)
-
-  /////////////////////////////////////////////////////////////
-  // RELATIONS
-  /////////////////////////////////////////////////////////////
-
-  school School @relation(fields: [schoolId], references: [id])
-
-  user User? @relation(fields: [userId], references: [id])
-
-  admissions Admission[]
-
-  academicRecords StudentAcademicRecord[]
-
-  attendanceRecords StudentAttendanceRecord[]
-
-  examMarks ExamMark[]
-
-  studentFees StudentFee[]
-
-  payments        Payment[]
-  paymentReceipts PaymentReceipt[]
-  refunds         Refund[]
-
-  studentScholarships StudentScholarship[]
-
-  studentDiscounts StudentDiscount[]
-
-  parents StudentParent[]
-
-  lateFee       Decimal @default(0) @db.Decimal(10, 2)
-  lateFeeWaived Decimal @default(0) @db.Decimal(10, 2)
-
-  // lateFeeWaivers LateFeeWaiver[]
-  /////////////////////////////////////////////////////////////
-
-  createdAt DateTime @default(now())
-
-  updatedAt DateTime @updatedAt
-
-  @@index([schoolId])
+model Plan {
+  id            Int                  @id @default(autoincrement())
+  name          String               @unique
+  price         Decimal              @db.Decimal(12, 2)
+  duration      Int?
+  features      Json
+  code          String?              @unique @db.VarChar(30)
+  description   String?              @db.VarChar(1000)
+  currency      String               @default("INR") @db.Char(3)
+  billingCycle  BillingCycle?
+  trialDays     Int                  @default(0)
+  studentLimit  Int?
+  teacherLimit  Int?
+  adminLimit    Int?
+  classLimit    Int?
+  storageLimit  Decimal?             @db.Decimal(12, 2)
+  isActive      Boolean              @default(true)
+  sortOrder     Int                  @default(0)
+  subscriptions SchoolSubscription[]
+  oldChanges    SubscriptionChange[] @relation("ChangeOldPlan")
+  newChanges    SubscriptionChange[] @relation("ChangeNewPlan")
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
 }
 
-///////////////////////////////////////////////////////////////
-
-model StudentAcademicRecord {
-  id Int @id @default(autoincrement())
-
-  /////////////////////////////////////////////////////////////
-
-  schoolId Int
-
-  studentId Int
-
-  academicYearId Int
-
-  classId Int
-
-  sectionId Int?
-
-  transportRouteId Int?
-
-  /////////////////////////////////////////////////////////////
-
-  rollNumber Int
-
-  admissionNo String
-
-  /////////////////////////////////////////////////////////////
-
-  isCurrent Boolean @default(true)
-
-  status AcademicRecordStatus @default(ACTIVE)
-
-  /////////////////////////////////////////////////////////////
-
-  promotedFromId Int?
-
-  /////////////////////////////////////////////////////////////
-  // RELATIONS
-  /////////////////////////////////////////////////////////////
-
-  school School @relation(fields: [schoolId], references: [id])
-
-  student Student @relation(fields: [studentId], references: [id])
-
-  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
-
-  class Class @relation(fields: [classId], references: [id])
-
-  section Section? @relation(fields: [sectionId], references: [id])
-
-  transportRoute TransportRoute? @relation(fields: [transportRouteId], references: [id])
-
-  promotedFrom StudentAcademicRecord? @relation("PromotionHistory", fields: [promotedFromId], references: [id])
-
-  promotedTo StudentAcademicRecord[] @relation("PromotionHistory")
-
-  /////////////////////////////////////////////////////////////
-
-  createdAt DateTime @default(now())
-
-  updatedAt DateTime @updatedAt
-
-  /////////////////////////////////////////////////////////////
-
-  @@index([schoolId])
-  @@index([studentId])
-  @@index([academicYearId])
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+  LIFETIME
 }
 
-///////////////////////////////////////////////////////////////
-
-model Admission {
-  id Int @id @default(autoincrement())
-
-  /////////////////////////////////////////////////////////////
-
-  schoolId Int
-
-  studentId Int?
-
-  /////////////////////////////////////////////////////////////
-
-  studentName String
-
-  dob DateTime?
-
-  gender Gender?
-
-  /////////////////////////////////////////////////////////////
-
-  address String?
-
-  phoneNumber String?
-
-  email String?
-
-  /////////////////////////////////////////////////////////////
-
-  classId Int
-
-  sectionId Int?
-
-  academicYearId Int
-
-  /////////////////////////////////////////////////////////////
-
-  previousSchool String?
-
-  previousClass String?
-
-  previousPercentage Float?
-
-  /////////////////////////////////////////////////////////////
-
-  rollNumber Int?
-
-  admissionNo String?
-
-  /////////////////////////////////////////////////////////////
-
-  bloodGroup String?
-
-  nationality String?
-
-  religion String?
-
-  caste String?
-
-  aadharNumber String?
-
-  /////////////////////////////////////////////////////////////
-  // FATHER
-  /////////////////////////////////////////////////////////////
-
-  fatherName String?
-
-  fatherPhone String?
-
-  fatherEmail String?
-
-  fatherOccupation String?
-
-  /////////////////////////////////////////////////////////////
-  // MOTHER
-  /////////////////////////////////////////////////////////////
-
-  motherName String?
-
-  motherPhone String?
-
-  motherEmail String?
-
-  motherOccupation String?
-
-  /////////////////////////////////////////////////////////////
-  // GUARDIAN
-  /////////////////////////////////////////////////////////////
-
-  guardianName String?
-
-  guardianRelation String?
-
-  guardianPhone String?
-
-  guardianEmail String?
-
-  /////////////////////////////////////////////////////////////
-
-  admissionType AdmissionType @default(NEW)
-
-  status AdmissionStatus @default(PENDING)
-
-  admissionDate DateTime? @default(now())
-
-  approvedAt DateTime?
-
-  /////////////////////////////////////////////////////////////
-
-  medium String?
-
-  previousBoard String?
-
-  tcNumber String?
-
-  /////////////////////////////////////////////////////////////
-  // RELATIONS
-  /////////////////////////////////////////////////////////////
-
-  school School @relation(fields: [schoolId], references: [id])
-
-  student Student? @relation(fields: [studentId], references: [id])
-
-  class Class @relation(fields: [classId], references: [id])
-
-  section Section? @relation(fields: [sectionId], references: [id])
-
-  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
-
-  /////////////////////////////////////////////////////////////
-
-  createdAt DateTime @default(now())
-
-  @@index([schoolId])
-}
-
-///////////////////////////////////////////////////////////////
-
-model StudentParent {
-  studentId Int
-
-  parentId Int
-
-  /////////////////////////////////////////////////////////////
-
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
-
-  parent Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
-
-  /////////////////////////////////////////////////////////////
-
-  createdAt DateTime @default(now())
-
-  /////////////////////////////////////////////////////////////
-
-  @@id([studentId, parentId])
-  @@index([parentId])
-}
-
-///////////////////////////////////////////////////////////////
-
-enum AcademicRecordStatus {
-  ACTIVE
-  PROMOTED
-  REVERTED
-  TRANSFERRED
-  COMPLETED
-  DROPPED
-}
-
-///////////////////////////////////////////////////////////////
-
-enum AdmissionType {
-  NEW
-  TRANSFER
-  READMISSION
-}
-
-///////////////////////////////////////////////////////////////
-
-enum AdmissionStatus {
-  PENDING
-  APPROVED
-  ACTIVE
-  CANCELLED
-  TRANSFERRED
-  COMPLETED
-}
-
-enum Gender {
-  MALE
-  FEMALE
-  OTHER
-}
-
-model Parent {
-  id       Int @id @default(autoincrement())
-  userId   Int @unique
-  schoolId Int
-
-  fatherName       String?
-  fatherPhone      String?
-  fatherEmail      String?
-  fatherOccupation String?
-
-  motherName       String?
-  motherPhone      String?
-  motherEmail      String?
-  motherOccupation String?
-
-  guardianName     String?
-  guardianRelation String?
-  guardianPhone    String?
-  // ✅ Relations
-  user             User    @relation(fields: [userId], references: [id])
-  school           School  @relation(fields: [schoolId], references: [id])
-
-  students StudentParent[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([schoolId])
-}
-
-model Teacher {
-  id              Int              @id @default(autoincrement())
-  userId          Int
-  schoolId        Int
-  teacherCode     String           @unique
-  phone           String?
-  gender          String?
-  joiningDate     DateTime?
-  qualification   String?
-  user            User             @relation(fields: [userId], references: [id])
-  school          School           @relation(fields: [schoolId], references: [id])
-  classTeachers   ClassTeacher[]
-  teacherSubjects TeacherSubject[]
-
-  timetables Timetable[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-
-  @@unique([userId])
-}
-
-model Staff {
-  id            Int @id @default(autoincrement())
-  userId        Int
-  schoolId      Int
-  designationId Int
-}
-
-model Designation {
-  id   Int    @id @default(autoincrement())
-  name String
-}
-
-model Payroll {
-  id      Int    @id @default(autoincrement())
-  staffId Int
-  salary  Float
-  month   String
-}
-
-// generator client {
-//   provider = "prisma-client-js"
-//   output   = "../src/generated/prisma"
-// }
-
-// datasource db {
-//   provider = "mysql"
-// }
-
-generator client {
-  provider = "prisma-client-js"
-  output   = "../src/generated/prisma"
-}
-
-datasource db {
-  provider = "mysql"
-}
-
-/////////////////////////////
-// 🔓 PUBLIC / SYSTEM LEVEL
-/////////////////////////////
-
-// model School {
-//   id                  Int                  @id @default(autoincrement())
-//   name                String
-//   email               String               @unique
-//   phone               String?
-//   status              SchoolStatus         @default(PENDING)
-//   sections            Section[]
-//   subscriptions       SchoolSubscription[]
-//   users               User[]
-//   teachers            Teacher[]
-//   timetables          Timetable[]
-//   timings             SchoolTiming[]
-//   periods             Period[]
-//   days                Day[]
-//   parents             Parent[]
-//   academicYears       AcademicYear[]
-//   students            Student[]
-//   admissions          Admission[]
-//   exams               Exam[]
-//   classes             Class[]
-//   feeHeads            FeeHead[]
-//   studentScholarships StudentScholarship[]
-
-//   transportRoutes TransportRoute[]
-
-//   bookPackages     BookPackage[]
-//   studentDiscounts StudentDiscount[]
-
-//   feeStructures FeeStructure[]
-
-//   studentFees StudentFee[]
-
-//   paymentReceipts PaymentReceipt[]
-//   academicRecords StudentAcademicRecord[]
-
-//   studentAttendanceSessions StudentAttendanceSession[] @relation("SchoolStudentAttendanceSessions")
-
-//   employeeAttendances EmployeeAttendance[] @relation("SchoolEmployeeAttendances")
-//   createdAt           DateTime             @default(now())
-//   updatedAt           DateTime             @updatedAt
-//   scholarships        Scholarship[]
-// }
-
-// enum SchoolStatus {
-//   PENDING
-//   ACTIVE
-//   BLOCKED
-// }
-
-// model Plan {
-//   id       Int    @id @default(autoincrement())
-//   name     String @unique
-//   price    Float
-//   duration Int // days
-//   features Json // ["ATTENDANCE","FEES","EXAMS"]
-
-//   subscriptions SchoolSubscription[]
-//   createdAt     DateTime             @default(now())
-//   updatedAt     DateTime             @updatedAt
-// }
-
-// model SchoolSubscription {
-//   id        Int                @id @default(autoincrement())
-//   schoolId  Int
-//   planId    Int
-//   startDate DateTime
-//   endDate   DateTime
-//   status    SubscriptionStatus
-
-//   school    School   @relation(fields: [schoolId], references: [id])
-//   plan      Plan     @relation(fields: [planId], references: [id])
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-// }
-
-// enum SubscriptionStatus {
-//   ACTIVE
-//   EXPIRED
-//   CANCELLED
-// }
-
-// model SchoolRequest {
-//   id         Int           @id @default(autoincrement())
-//   schoolName String
-//   email      String
-//   phone      String
-//   status     RequestStatus @default(PENDING)
-//   createdAt  DateTime      @default(now())
-//   updatedAt  DateTime      @updatedAt
-// }
-
-// enum RequestStatus {
-//   PENDING
-//   APPROVED
-//   REJECTED
-// }
-
-// model Transaction {
-//   id        Int           @id @default(autoincrement())
-//   schoolId  Int
-//   amount    Float
-//   gateway   String
-//   reference String
-//   status    PaymentStatus
-//   createdAt DateTime      @default(now())
-// }
-
-// enum PaymentStatus {
-//   SUCCESS
-//   FAILED
-//   PENDING
-// }
-
-/////////////////////////////
-// 🔐 AUTH & RBAC
-/////////////////////////////
-
-// model User {
-//   id            Int     @id @default(autoincrement())
-//   name          String
-//   email         String  @unique
-//   password      String
-//   isActive      Boolean @default(true)
-//   isDeleted     Boolean @default(false)
-//   emailVerified Boolean @default(false)
-
-//   schoolId                  Int?
-//   school                    School?                    @relation(fields: [schoolId], references: [id])
-//   markedAttendances         StudentAttendanceSession[]
-//   employeeAttendanceRecords EmployeeAttendance[]
-//   roles                     UserRole[]
-//   tokens                    Token[]
-//   teacher                   Teacher?
-//   student                   Student?
-//   parent                    Parent?
-//   userPermissions           UserPermission[]
-//   paymentReceipts           PaymentReceipt[]
-//   createdAt                 DateTime                   @default(now())
-//   updatedAt                 DateTime                   @updatedAt
-// }
-
-// model Teacher {
-//   id              Int              @id @default(autoincrement())
-//   userId          Int
-//   schoolId        Int
-//   teacherCode     String           @unique
-//   phone           String?
-//   gender          String?
-//   joiningDate     DateTime?
-//   qualification   String?
-//   user            User             @relation(fields: [userId], references: [id])
-//   school          School           @relation(fields: [schoolId], references: [id])
-//   classTeachers   ClassTeacher[]
-//   teacherSubjects TeacherSubject[]
-
-//   timetables Timetable[]
-//   createdAt  DateTime    @default(now())
-//   updatedAt  DateTime    @updatedAt
-
-//   @@unique([userId])
-// }
-
-// model Role {
-//   id          Int              @id @default(autoincrement())
-//   name        String
-//   schoolId    Int?
-//   profileType String?
-//   users       UserRole[]
-//   permissions RolePermission[]
-//   createdAt   DateTime         @default(now())
-//   updatedAt   DateTime         @updatedAt
-
-//   @@unique([name, schoolId])
-// }
-
-// model Permission {
-//   id              Int              @id @default(autoincrement())
-//   key             String           @unique
-//   description     String?
-//   roles           RolePermission[]
-//   userPermissions UserPermission[]
-//   createdAt       DateTime         @default(now())
-//   updatedAt       DateTime         @updatedAt
-// }
-
-// model UserRole {
-//   userId Int
-//   roleId Int
-
-//   user User @relation(fields: [userId], references: [id])
-//   role Role @relation(fields: [roleId], references: [id])
-
-//   @@id([userId, roleId])
-// }
-
-// model UserPermission {
-//   id           Int     @id @default(autoincrement())
-//   userId       Int
-//   permissionId Int
-//   granted      Boolean @default(true)
-
-//   user       User       @relation(fields: [userId], references: [id])
-//   permission Permission @relation(fields: [permissionId], references: [id])
-
-//   @@unique([userId, permissionId])
-// }
-
-// model RolePermission {
-//   roleId       Int
-//   permissionId Int
-
-//   role       Role       @relation(fields: [roleId], references: [id])
-//   permission Permission @relation(fields: [permissionId], references: [id])
-
-//   @@id([roleId, permissionId])
-// }
-
-// model Token {
-//   id        Int       @id @default(autoincrement())
-//   userId    Int
-//   tokenHash String    @unique
-//   type      TokenType
-//   expiresAt DateTime
-//   isUsed    Boolean   @default(false)
-//   isRevoked Boolean   @default(false)
-//   userAgent String?
-//   ipAddress String?
-//   createdAt DateTime  @default(now())
-
-//   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-//   @@index([userId, type])
-// }
-
-// enum TokenType {
-//   ACCESS
-//   REFRESH
-//   RESET_PASSWORD
-//   VERIFY_EMAIL
-//   SET_PASSWORD
-// }
-
-/////////////////////////////
-// 🎓 ACADEMIC
-/////////////////////////////
-// model Class {
-//   id Int @id @default(autoincrement())
-
-//   // =========================================
-//   // BASIC INFO
-//   // =========================================
-
-//   name String
-
-//   description String?
-
-//   schoolId Int
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   // =========================================
-//   // CLASS SETTINGS
-//   // =========================================
-
-//   maxStudents Int?
-
-//   isActive Boolean @default(true)
-
-//   isDeleted Boolean @default(false)
-
-//   // =========================================
-//   // RELATIONS
-//   // =========================================
-
-//   sections Section[]
-
-//   syllabi Syllabus[]
-
-//   exams Exam[]
-
-//   classTeachers ClassTeacher[]
-
-//   teacherSubjects TeacherSubject[]
-
-//   timetables Timetable[]
-
-//   admissions Admission[]
-
-//   feeStructures FeeStructure[]
-
-//   academicRecords StudentAcademicRecord[]
-
-//   studentAttendanceSessions StudentAttendanceSession[]
-//   bookPackages              BookPackage[]
-
-//   // =========================================
-//   // AUDIT
-//   // =========================================
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =========================================
-//   // INDEXES
-//   // =========================================
-
-//   @@unique([name, schoolId])
-//   @@index([schoolId])
-//   @@index([isActive])
-//   @@index([isDeleted])
-// }
-
-// model Section {
-//   id Int @id @default(autoincrement())
-
-//   name String
-
-//   classId Int
-
-//   schoolId Int
-
-//   capacity Int?
-
-//   description String?
-
-//   isActive Boolean @default(true)
-
-//   class Class @relation(fields: [classId], references: [id])
-
-//   school                    School                     @relation(fields: [schoolId], references: [id])
-//   studentAttendanceSessions StudentAttendanceSession[]
-//   classTeachers             ClassTeacher[]
-
-//   teacherSubjects TeacherSubject[]
-
-//   timetables Timetable[]
-
-//   admissions      Admission[]
-//   exams           Exam[]
-//   academicRecords StudentAcademicRecord[]
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   @@unique([schoolId, name, classId])
-// }
-
-// model Grade {
-//   id          Int        @id @default(autoincrement())
-//   name        String
-//   schoolId    Int
-//   description String?
-//   isActive    Boolean    @default(true)
-//   isDeleted   Boolean    @default(false)
-//   syllabi     Syllabus[]
-//   createdAt   DateTime   @default(now())
-//   updatedAt   DateTime   @updatedAt
-
-//   @@unique([name, schoolId])
-// }
-
-// model Subject {
-//   id              Int              @id @default(autoincrement())
-//   name            String
-//   description     String?
-//   isActive        Boolean          @default(true)
-//   schoolId        Int
-//   code            String
-//   maxMarks        Int? // ✅ ADD
-//   passMarks       Int?
-//   syllabi         Syllabus[]
-//   teacherSubjects TeacherSubject[]
-//   examSubjects    ExamSubject[]
-//   timetables      Timetable[]
-//   createdAt       DateTime         @default(now())
-//   updatedAt       DateTime         @updatedAt
-
-//   @@unique([code, schoolId])
-// }
-
-// model Syllabus {
-//   id          Int         @id @default(autoincrement())
-//   subjectId   Int
-//   gradeId     Int?
-//   classId     Int?
-//   schoolId    Int
-//   description String?
-//   type        SubjectType @default(CORE)
-//   chapters    Json
-//   maxMarks    Int?
-//   passMarks   Int?
-//   isActive    Boolean     @default(true)
-//   isDeleted   Boolean     @default(false)
-//   subject     Subject     @relation(fields: [subjectId], references: [id])
-//   grade       Grade?      @relation(fields: [gradeId], references: [id])
-//   class       Class?      @relation(fields: [classId], references: [id])
-//   createdAt   DateTime    @default(now())
-//   updatedAt   DateTime    @updatedAt
-
-//   @@unique([subjectId, gradeId, classId, schoolId])
-// }
-
-// enum SubjectType {
-//   CORE
-//   EXTRA
-//   THEORY
-//   PRACTICAL
-//   BOTH
-// }
-
-// model ClassTeacher {
-//   id Int @id @default(autoincrement())
-
-//   teacherId Int
-//   classId   Int
-//   sectionId Int
-
-//   teacher Teacher @relation(fields: [teacherId], references: [id])
-//   class   Class   @relation(fields: [classId], references: [id])
-//   section Section @relation(fields: [sectionId], references: [id])
-
-//   createdAt DateTime @default(now())
-
-//   // ⭐ ek class + section ka sirf 1 class teacher
-//   @@unique([classId, sectionId])
-// }
-
-// model Day {
-//   id         Int         @id @default(autoincrement())
-//   schoolId   Int
-//   name       String
-//   shortName  String
-//   order      Int
-//   maxPeriods Int
-//   isActive   Boolean     @default(true)
-//   isHalfDay  Boolean     @default(false)
-//   timetables Timetable[]
-
-//   school  School   @relation(fields: [schoolId], references: [id])
-//   periods Period[]
-
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-
-//   @@unique([schoolId, name])
-// }
-
-// model TeacherSubject {
-//   id Int @id @default(autoincrement())
-
-//   teacherId Int
-//   subjectId Int
-//   classId   Int
-//   sectionId Int
-//   // schoolId Int
-
-//   teacher Teacher @relation(fields: [teacherId], references: [id])
-//   subject Subject @relation(fields: [subjectId], references: [id])
-//   class   Class   @relation(fields: [classId], references: [id])
-//   section Section @relation(fields: [sectionId], references: [id])
-
-//   // ⭐ same subject same class same section duplicate nahi
-//   // @@unique([teacherId, subjectId, classId, sectionId])
-//   // @@unique([schoolId, teacherId, subjectId, classId, sectionId])
-// }
-
-// model SchoolTiming {
-//   id           Int    @id @default(autoincrement())
-//   schoolId     Int
-//   academicYear String
-
-//   type TimingType @default(REGULAR)
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-
-//   @@unique([schoolId, academicYear, type])
-// }
-
-// enum TimingType {
-//   REGULAR
-//   WINTER
-//   RAMADAN
-//   EXAM
-// }
-
-// model Period {
-//   id             Int        @id @default(autoincrement())
-//   schoolId       Int
-//   academicYearId Int
-//   timingType     TimingType @default(REGULAR)
-
-//   dayId        Int
-//   periodNumber Int
-
-//   startTime String
-//   endTime   String
-
-//   isBreak  Boolean @default(false)
-//   isActive Boolean @default(true)
-
-//   school     School      @relation(fields: [schoolId], references: [id])
-//   day        Day         @relation(fields: [dayId], references: [id])
-//   timetables Timetable[]
-
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-
-//   @@unique([schoolId, academicYearId, dayId, periodNumber])
-//   @@index([schoolId, academicYearId])
-// }
-
-// model AcademicYear {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   name String
-
-//   startDate DateTime?
-
-//   endDate DateTime?
-
-//   isActive Boolean @default(true)
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   admissions      Admission[]
-//   exams           Exam[]
-//   academicRecords StudentAcademicRecord[]
-//   feeStructures   FeeStructure[]
-//   createdAt       DateTime                @default(now())
-
-//   updatedAt DateTime @updatedAt
-// }
-
-// model Timetable {
-//   id Int @id @default(autoincrement())
-
-//   schoolId  Int
-//   classId   Int
-//   sectionId Int
-//   subjectId Int
-//   teacherId Int
-
-//   dayId          Int
-//   periodId       Int
-//   academicYearId Int
-
-//   startTime String
-//   endTime   String
-//   //   effectiveFrom DateTime
-//   // effectiveTo   DateTime?
-
-//   school  School  @relation(fields: [schoolId], references: [id])
-//   class   Class   @relation(fields: [classId], references: [id])
-//   section Section @relation(fields: [sectionId], references: [id])
-//   subject Subject @relation(fields: [subjectId], references: [id])
-//   teacher Teacher @relation(fields: [teacherId], references: [id])
-//   period  Period  @relation(fields: [periodId], references: [id])
-//   day     Day     @relation(fields: [dayId], references: [id])
-
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-//   //   @@unique([schoolId, sectionId, dayId, periodId, academicYearId, effectiveFrom])
-//   // @@unique([schoolId, teacherId, dayId, periodId, academicYearId, effectiveFrom])
-
-//   @@unique([sectionId, dayId, periodId, academicYearId])
-//   @@unique([teacherId, dayId, periodId, academicYearId])
-//   @@index([schoolId, academicYearId])
-// }
-
-// enum DayOfWeek {
-//   MONDAY
-//   TUESDAY
-//   WEDNESDAY
-//   THURSDAY
-//   FRIDAY
-//   SATURDAY
-// }
-
-/////////////////////////////
-// 👨‍🎓 STUDENTS & PARENTS
-/////////////////////////////
+// ///////////////////////////////////////////////////////////////
+// // 👨‍🎓 STUDENT MODULE
+// ///////////////////////////////////////////////////////////////
 // model Student {
 //   id Int @id @default(autoincrement())
+//   /////////////////////////////////////////////////////////////
+//   // BASIC INFORMATION
+//   /////////////////////////////////////////////////////////////
 
 //   schoolId Int
 
@@ -2922,31 +2934,61 @@ datasource db {
 
 //   email String?
 
+//   /////////////////////////////////////////////////////////////
+//   // STATUS
+//   /////////////////////////////////////////////////////////////
+
 //   isActive Boolean @default(true)
 
 //   isDeleted Boolean @default(false)
+
+//   /////////////////////////////////////////////////////////////
+//   // RELATIONS
+//   /////////////////////////////////////////////////////////////
 
 //   school School @relation(fields: [schoolId], references: [id])
 
 //   user User? @relation(fields: [userId], references: [id])
 
-//   admissions          Admission[]
-//   examMarks           ExamMark[]
-//   academicRecords     StudentAcademicRecord[]
-//   attendanceRecords   StudentAttendanceRecord[]
-//   parents             StudentParent[]
-//   studentFees         StudentFee[]
+//   admissions Admission[]
+
+//   academicRecords StudentAcademicRecord[]
+
+//   attendanceRecords StudentAttendanceRecord[]
+
+//   examMarks ExamMark[]
+
+//   studentFees StudentFee[]
+
+//   payments Payment[]
+//   // paymentReceipts PaymentReceipt[]
+//   refunds  Refund[]
+
 //   studentScholarships StudentScholarship[]
-//   studentDiscounts    StudentDiscount[]
-//   createdAt           DateTime                  @default(now())
+
+//   studentDiscounts StudentDiscount[]
+
+//   parents StudentParent[]
+
+//   lateFee       Decimal @default(0) @db.Decimal(10, 2)
+//   lateFeeWaived Decimal @default(0) @db.Decimal(10, 2)
+
+//   // lateFeeWaivers LateFeeWaiver[]
+//   /////////////////////////////////////////////////////////////
+
+//   createdAt DateTime @default(now())
 
 //   updatedAt DateTime @updatedAt
 
 //   @@index([schoolId])
 // }
 
+// ///////////////////////////////////////////////////////////////
+
 // model StudentAcademicRecord {
 //   id Int @id @default(autoincrement())
+
+//   /////////////////////////////////////////////////////////////
 
 //   schoolId Int
 
@@ -2958,15 +3000,27 @@ datasource db {
 
 //   sectionId Int?
 
+//   transportRouteId Int?
+
+//   /////////////////////////////////////////////////////////////
+
 //   rollNumber Int
 
 //   admissionNo String
+
+//   /////////////////////////////////////////////////////////////
 
 //   isCurrent Boolean @default(true)
 
 //   status AcademicRecordStatus @default(ACTIVE)
 
+//   /////////////////////////////////////////////////////////////
+
 //   promotedFromId Int?
+
+//   /////////////////////////////////////////////////////////////
+//   // RELATIONS
+//   /////////////////////////////////////////////////////////////
 
 //   school School @relation(fields: [schoolId], references: [id])
 
@@ -2974,24 +3028,189 @@ datasource db {
 
 //   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
 
-//   class            Class @relation(fields: [classId], references: [id])
-//   transportRouteId Int?
+//   class Class @relation(fields: [classId], references: [id])
+
+//   section Section? @relation(fields: [sectionId], references: [id])
 
 //   transportRoute TransportRoute? @relation(fields: [transportRouteId], references: [id])
-//   section        Section?        @relation(fields: [sectionId], references: [id])
 
 //   promotedFrom StudentAcademicRecord? @relation("PromotionHistory", fields: [promotedFromId], references: [id])
 
 //   promotedTo StudentAcademicRecord[] @relation("PromotionHistory")
 
+//   /////////////////////////////////////////////////////////////
+
 //   createdAt DateTime @default(now())
 
 //   updatedAt DateTime @updatedAt
+
+//   /////////////////////////////////////////////////////////////
 
 //   @@index([schoolId])
 //   @@index([studentId])
 //   @@index([academicYearId])
 // }
+
+// ///////////////////////////////////////////////////////////////
+
+// model Admission {
+//   id Int @id @default(autoincrement())
+
+//   /////////////////////////////////////////////////////////////
+
+//   schoolId Int
+
+//   studentId Int?
+
+//   /////////////////////////////////////////////////////////////
+
+//   studentName String
+
+//   dob DateTime?
+
+//   gender Gender?
+
+//   /////////////////////////////////////////////////////////////
+
+//   address String?
+
+//   phoneNumber String?
+
+//   email String?
+
+//   /////////////////////////////////////////////////////////////
+
+//   classId Int
+
+//   sectionId Int?
+
+//   academicYearId Int
+
+//   /////////////////////////////////////////////////////////////
+
+//   previousSchool String?
+
+//   previousClass String?
+
+//   previousPercentage Float?
+
+//   /////////////////////////////////////////////////////////////
+
+//   rollNumber Int?
+
+//   admissionNo String?
+
+//   /////////////////////////////////////////////////////////////
+
+//   bloodGroup String?
+
+//   nationality String?
+
+//   religion String?
+
+//   caste String?
+
+//   aadharNumber String?
+
+//   /////////////////////////////////////////////////////////////
+//   // FATHER
+//   /////////////////////////////////////////////////////////////
+
+//   fatherName String?
+
+//   fatherPhone String?
+
+//   fatherEmail String?
+
+//   fatherOccupation String?
+
+//   /////////////////////////////////////////////////////////////
+//   // MOTHER
+//   /////////////////////////////////////////////////////////////
+
+//   motherName String?
+
+//   motherPhone String?
+
+//   motherEmail String?
+
+//   motherOccupation String?
+
+//   /////////////////////////////////////////////////////////////
+//   // GUARDIAN
+//   /////////////////////////////////////////////////////////////
+
+//   guardianName String?
+
+//   guardianRelation String?
+
+//   guardianPhone String?
+
+//   guardianEmail String?
+
+//   /////////////////////////////////////////////////////////////
+
+//   admissionType AdmissionType @default(NEW)
+
+//   status AdmissionStatus @default(PENDING)
+
+//   admissionDate DateTime? @default(now())
+
+//   approvedAt DateTime?
+
+//   /////////////////////////////////////////////////////////////
+
+//   medium String?
+
+//   previousBoard String?
+
+//   tcNumber String?
+
+//   /////////////////////////////////////////////////////////////
+//   // RELATIONS
+//   /////////////////////////////////////////////////////////////
+
+//   school School @relation(fields: [schoolId], references: [id])
+
+//   student Student? @relation(fields: [studentId], references: [id])
+
+//   class Class @relation(fields: [classId], references: [id])
+
+//   section Section? @relation(fields: [sectionId], references: [id])
+
+//   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+
+//   /////////////////////////////////////////////////////////////
+
+//   createdAt DateTime @default(now())
+
+//   @@index([schoolId])
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// model StudentParent {
+//   studentId Int
+
+//   parentId Int
+
+//   /////////////////////////////////////////////////////////////
+
+//   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+//   parent Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+//   /////////////////////////////////////////////////////////////
+
+//   createdAt DateTime @default(now())
+
+//   /////////////////////////////////////////////////////////////
+
+//   @@id([studentId, parentId])
+//   @@index([parentId])
+// }
+
+// ///////////////////////////////////////////////////////////////
 
 // enum AcademicRecordStatus {
 //   ACTIVE
@@ -3000,6 +3219,25 @@ datasource db {
 //   TRANSFERRED
 //   COMPLETED
 //   DROPPED
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum AdmissionType {
+//   NEW
+//   TRANSFER
+//   READMISSION
+// }
+
+// ///////////////////////////////////////////////////////////////
+
+// enum AdmissionStatus {
+//   PENDING
+//   APPROVED
+//   ACTIVE
+//   CANCELLED
+//   TRANSFERRED
+//   COMPLETED
 // }
 
 // enum Gender {
@@ -3038,254 +3276,368 @@ datasource db {
 //   @@index([schoolId])
 // }
 
-// model StudentParent {
-//   studentId Int
-//   parentId  Int
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
 
-//   // ✅ Relations
-//   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
-//   parent  Parent  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+enum AcademicRecordStatus {
+  ACTIVE
+  PROMOTED
+  REVERTED
+  TRANSFERRED
+  COMPLETED
+  DROPPED
+}
 
-//   createdAt DateTime @default(now())
+enum AdmissionType {
+  NEW
+  TRANSFER
+  READMISSION
+}
 
-//   @@id([studentId, parentId])
-//   @@index([parentId])
+enum AdmissionStatus {
+  PENDING
+  APPROVED
+  ACTIVE
+  CANCELLED
+  TRANSFERRED
+  COMPLETED
+  DRAFT
+  UNDER_REVIEW
+  WAITLISTED
+  REJECTED
+}
+
+model Student {
+  documents PrivateDocument[] @relation("PrivateDocument_student")
+
+  id       Int  @id @default(autoincrement())
+  schoolId Int
+  userId   Int? @unique
+
+  name         String
+  profilePhoto String?
+  studentCode  String
+  dob          DateTime?
+  gender       Gender?
+  address      String?
+  phoneNumber  String?
+  email        String?
+
+  isActive  Boolean @default(true)
+  isDeleted Boolean @default(false)
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user   User?  @relation(fields: [userId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  admissions          Admission[]
+  academicRecords     StudentAcademicRecord[]
+  attendanceRecords   StudentAttendanceRecord[]
+  examMarks           ExamMark[]
+  studentFees         StudentFee[]
+  payments            Payment[]
+  refunds             Refund[]
+  studentScholarships StudentScholarship[]
+  studentDiscounts    StudentDiscount[]
+  parents             StudentParent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  feeRefunds    FeeRefund[]
+  lateFee       Decimal     @default(0) @db.Decimal(10, 2)
+  lateFeeWaived Decimal     @default(0) @db.Decimal(10, 2)
+
+  @@unique([schoolId, studentCode])
+  @@unique([id, schoolId])
+  @@unique([userId, schoolId])
+  @@index([schoolId])
+  @@index([schoolId, isActive])
+  @@index([schoolId, name])
+  @@index([phoneNumber])
+}
+
+model StudentAcademicRecord {
+  closedAt      DateTime?
+  closureReason String?
+
+  placements EnrollmentPlacement[] @relation("EnrollmentPlacement_record")
+
+  progress SyllabusProgress[] @relation("SyllabusProgress_record")
+
+  id               Int  @id @default(autoincrement())
+  schoolId         Int
+  studentId        Int
+  academicYearId   Int
+  classId          Int
+  sectionId        Int?
+  transportRouteId Int?
+
+  rollNumber  Int
+  admissionNo String
+  isCurrent   Boolean              @default(true)
+  status      AcademicRecordStatus @default(ACTIVE)
+
+  school         School          @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student        Student         @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  academicYear   AcademicYear    @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class          Class           @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section        Section?        @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+  transportRoute TransportRoute? @relation(fields: [transportRouteId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  promotedFromId Int?
+  promotedFrom   StudentAcademicRecord?  @relation("PromotionHistory", fields: [promotedFromId, schoolId, studentId], references: [id, schoolId, studentId], onDelete: Restrict, onUpdate: Restrict)
+  promotedTo     StudentAcademicRecord[] @relation("PromotionHistory")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, schoolId, academicYearId])
+  @@unique([studentId, academicYearId])
+  @@unique([schoolId, admissionNo])
+  @@unique([academicYearId, classId, sectionId, rollNumber])
+  @@unique([id, schoolId, studentId])
+  @@index([schoolId])
+  @@index([studentId])
+  @@index([academicYearId, classId])
+  @@index([sectionId])
+  @@index([transportRouteId])
+  @@index([isCurrent])
+  @@index([schoolId, academicYearId, classId, sectionId])
+}
+
+model Admission {
+  documents PrivateDocument[] @relation("PrivateDocument_admission")
+
+  applicationRef    String?  @db.VarChar(120)
+  documentsVerified Boolean?
+
+  decisions AdmissionDecision[] @relation("AdmissionDecision_admission")
+
+  id        Int  @id @default(autoincrement())
+  schoolId  Int
+  studentId Int?
+
+  studentName String
+  dob         DateTime?
+  gender      Gender?
+  address     String?
+  phoneNumber String?
+  email       String?
+
+  classId        Int
+  sectionId      Int?
+  academicYearId Int
+
+  previousSchool     String?
+  previousClass      String?
+  previousPercentage Decimal? @db.Decimal(5, 2)
+  previousBoard      String?
+
+  rollNumber  Int?
+  admissionNo String?
+
+  bloodGroup   String?
+  nationality  String?
+  religion     String?
+  caste        String?
+  aadharNumber String?
+
+  fatherName       String?
+  fatherPhone      String?
+  fatherEmail      String?
+  fatherOccupation String?
+
+  motherName       String?
+  motherPhone      String?
+  motherEmail      String?
+  motherOccupation String?
+
+  guardianName     String?
+  guardianRelation String?
+  guardianPhone    String?
+
+  admissionType AdmissionType   @default(NEW)
+  status        AdmissionStatus @default(PENDING)
+  admissionDate DateTime        @default(now())
+  approvedAt    DateTime?
+  medium        String?
+  tcNumber      String?
+
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student      Student?     @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  class        Class        @relation(fields: [classId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  section      Section?     @relation(fields: [sectionId, schoolId, classId], references: [id, schoolId, classId], onDelete: Restrict, onUpdate: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  guardianEmail String?
+
+  @@unique([schoolId, applicationRef])
+  @@unique([id, schoolId])
+  @@index([schoolId])
+  @@index([schoolId, status])
+  @@index([studentId])
+  @@index([academicYearId, classId])
+  @@index([phoneNumber])
+  @@index([schoolId, academicYearId, status])
+}
+
+model Parent {
+  documents PrivateDocument[] @relation("PrivateDocument_parent")
+
+  id       Int @id @default(autoincrement())
+  userId   Int @unique
+  schoolId Int
+
+  fatherName       String?
+  fatherPhone      String?
+  fatherEmail      String?
+  fatherOccupation String?
+
+  motherName       String?
+  motherPhone      String?
+  motherEmail      String?
+  motherOccupation String?
+
+  guardianName     String?
+  guardianRelation String?
+  guardianPhone    String?
+
+  user   User   @relation(fields: [userId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  students StudentParent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId])
+}
+
+model StudentParent {
+  relationship String? @db.VarChar(80)
+  isPrimary    Boolean @default(false)
+  isEmergency  Boolean @default(false)
+  authorized   Boolean @default(true)
+  isActive     Boolean @default(true)
+
+  changes GuardianChange[] @relation("GuardianChange_link")
+
+  studentId Int
+  parentId  Int
+
+  student Student @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  parent  Parent  @relation(fields: [parentId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+
+  schoolId Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([studentId, parentId])
+  @@unique([studentId, parentId, schoolId])
+  @@index([parentId])
+}
+
+model SubscriptionChange {
+  id Int @id @default(autoincrement())
+
+  schoolId Int
+
+  fromSubscriptionId Int
+  toSubscriptionId   Int?
+
+  oldPlanId Int
+  newPlanId Int
+
+  // History snapshot
+  oldPlanName  String
+  newPlanName  String
+  oldPlanPrice Decimal @db.Decimal(12, 2) // from subscription.priceAtPurchase
+  newPlanPrice Decimal @db.Decimal(12, 2)
+
+  creditAmount  Decimal @default(0) @db.Decimal(12, 2)
+  payableAmount Decimal @default(0) @db.Decimal(12, 2)
+  currency      String  @default("INR")
+
+  prorationDetails Json?
+
+  changeType SubscriptionChangeType
+  status     SubscriptionChangeStatus @default(PENDING)
+
+  requestedById Int?
+  reason        String?
+  failureReason String?
+
+  transactionId Int? @unique
+
+  effectiveAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  school  School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  oldPlan Plan   @relation("ChangeOldPlan", fields: [oldPlanId], references: [id])
+  newPlan Plan   @relation("ChangeNewPlan", fields: [newPlanId], references: [id])
+
+  fromSubscription SchoolSubscription  @relation("SubscriptionChangeFrom", fields: [fromSubscriptionId, schoolId, oldPlanId], references: [id, schoolId, planId], onDelete: Restrict, onUpdate: Restrict)
+  toSubscription   SchoolSubscription? @relation("SubscriptionChangeTo", fields: [toSubscriptionId, schoolId, newPlanId], references: [id, schoolId, planId], onDelete: Restrict, onUpdate: Restrict)
+
+  transaction SubscriptionTransaction? @relation(fields: [transactionId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  requestedBy User? @relation("requestedChanges", fields: [requestedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([transactionId, schoolId])
+  @@index([schoolId, status])
+  @@index([fromSubscriptionId])
+  @@index([toSubscriptionId])
+  @@index([effectiveAt])
+}
+
+enum SubscriptionChangeType {
+  UPGRADE
+  DOWNGRADE
+  RENEWAL
+  TRIAL_CONVERSION
+}
+
+enum SubscriptionChangeStatus {
+  PENDING
+  SCHEDULED
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// model Teacher {
+//   id              Int              @id @default(autoincrement())
+//   userId          Int
+//   schoolId        Int
+//   teacherCode     String           @unique
+//   phone           String?
+//   gender          String?
+//   joiningDate     DateTime?
+//   qualification   String?
+//   user            User             @relation(fields: [userId], references: [id])
+//   school          School           @relation(fields: [schoolId], references: [id])
+//   classTeachers   ClassTeacher[]
+//   teacherSubjects TeacherSubject[]
+
+//   timetables Timetable[]
+//   createdAt  DateTime    @default(now())
+//   updatedAt  DateTime    @updatedAt
+
+//   @@unique([userId])
 // }
 
-// model Admission {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   studentId Int?
-
-//   studentName String
-
-//   dob DateTime?
-
-//   gender      Gender?
-//   address     String?
-//   phoneNumber String?
-//   email       String?
-
-//   classId Int
-
-//   sectionId Int?
-
-//   academicYearId     Int
-//   previousSchool     String?
-//   previousClass      String?
-//   previousPercentage Float?
-
-//   rollNumber Int?
-
-//   admissionNo String?
-
-//   bloodGroup String?
-
-//   nationality String?
-
-//   religion String?
-
-//   caste String?
-
-//   aadharNumber String?
-
-//   fatherName String?
-
-//   fatherPhone String?
-
-//   fatherEmail String?
-
-//   fatherOccupation String?
-
-//   motherName String?
-
-//   motherPhone String?
-
-//   motherEmail String?
-
-//   motherOccupation String?
-
-//   guardianName String?
-
-//   guardianRelation String?
-
-//   guardianPhone String?
-
-//   guardianEmail String?
-//   status        AdmissionStatus @default(PENDING)
-//   approvedAt    DateTime?
-
-//   admissionType AdmissionType @default(NEW)
-//   admissionDate DateTime?     @default(now())
-
-//   medium String?
-
-//   previousBoard String?
-
-//   tcNumber String?
-//   student  Student? @relation(fields: [studentId], references: [id])
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   class Class @relation(fields: [classId], references: [id])
-
-//   section Section? @relation(fields: [sectionId], references: [id])
-
-//   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
-
-//   createdAt DateTime @default(now())
-
-//   @@index([schoolId])
-// }
-
-// enum AdmissionType {
-//   NEW
-//   TRANSFER
-//   READMISSION
-// }
-
-// enum AdmissionStatus {
-//   PENDING // 🔥 new application
-//   APPROVED // 🔥 admin verified
-//   ACTIVE
-//   CANCELLED
-//   TRANSFERRED
-//   COMPLETED
-// }
-
-/////////////////////////////
-// 📋 ATTENDANCE (ADVANCED)
-/////////////////////////////
-
-// model StudentAttendanceSession {
-//   id             Int      @id @default(autoincrement())
-//   schoolId       Int
-//   classId        Int
-//   sectionId      Int?
-//   markedById     Int
-//   attendanceDate DateTime @db.Date
-//   createdAt      DateTime @default(now())
-//   updatedAt      DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation("SchoolStudentAttendanceSessions", fields: [schoolId], references: [id])
-
-//   class Class @relation(fields: [classId], references: [id])
-
-//   section Section? @relation(fields: [sectionId], references: [id])
-
-//   markedBy User                      @relation(fields: [markedById], references: [id])
-//   records  StudentAttendanceRecord[]
-
-//   // =====================================
-//   // UNIQUE
-//   // =====================================
-//   @@unique([schoolId, classId, sectionId, attendanceDate])
-//   // ====================================
-//   // INDEXES
-//   // =====================================
-//   @@index([schoolId, attendanceDate])
-// }
-
-// model StudentAttendanceRecord {
-//   id Int @id @default(autoincrement())
-
-//   sessionId Int
-
-//   studentId Int
-
-//   status AttendanceStatus
-
-//   remarks String?
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   session StudentAttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-
-//   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
-
-//   // =====================================
-//   // INDEXES
-//   // =====================================
-
-//   // =====================================
-//   // UNIQUE
-//   // =====================================
-
-//   @@unique([sessionId, studentId])
-//   @@index([studentId])
-// }
-
-// model EmployeeAttendance {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   employeeId Int
-
-//   attendanceDate DateTime @db.Date
-
-//   checkInTime DateTime?
-
-//   checkOutTime DateTime?
-
-//   status EmployeeAttendanceStatus
-
-//   remarks String?
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation("SchoolEmployeeAttendances", fields: [schoolId], references: [id])
-
-//   employee User @relation(fields: [employeeId], references: [id])
-
-//   // =====================================
-//   // UNIQUE
-//   // =====================================
-//   @@unique([employeeId, attendanceDate])
-//   // =====================================
-//   // INDEXES
-//   // =====================================
-//   @@index([schoolId, attendanceDate])
-// }
-
-// enum AttendanceStatus {
-//   PRESENT
-//   ABSENT
-//   LATE
-//   HALF_DAY
-//   LEAVE
-// }
-
-// enum EmployeeAttendanceStatus {
-//   PRESENT
-//   ABSENT
-//   LATE
-//   HALF_DAY
-//   LEAVE
-//   HOLIDAY
-// }
-
-/////////////////////////////
-// 👩‍🏫 TEACHERS & STAFF
-/////////////////////////////
 // model Staff {
 //   id            Int @id @default(autoincrement())
 //   userId        Int
@@ -3305,609 +3657,211 @@ datasource db {
 //   month   String
 // }
 
-/////////////////////////////
-// 💰 FEES & PAYMENTS
-/////////////////////////////
+///////////////////////////////////////////////////////////////
+// TEACHER
+///////////////////////////////////////////////////////////////
+// Name / mobile / email / password User table me hain.
+// Rule (service me enforce karo): teacher.schoolId == user.schoolId
 
-////////////////////////////////////////////////////////
-// 💰 FEE HEAD MASTER
-////////////////////////////////////////////////////////
+model Teacher {
+  employmentType String?
 
-// model FeeHead {
-//   id Int @id @default(autoincrement())
+  employmentPeriods EmploymentPeriod[] @relation("EmploymentPeriod_teacher")
 
-//   schoolId Int
+  documents PrivateDocument[] @relation("PrivateDocument_teacher")
 
-//   name String
+  recordedProgress SyllabusProgress[] @relation("SyllabusProgress_teacher")
 
-//   description String?
+  intervals AssignmentInterval[] @relation("AssignmentInterval_teacher")
 
-//   isOptional Boolean @default(false)
+  id Int @id @default(autoincrement())
 
-//   isActive Boolean @default(true)
+  userId   Int
+  schoolId Int
 
-//   createdAt DateTime @default(now())
+  teacherCode   String
+  gender        String?
+  joiningDate   DateTime?
+  qualification String?
 
-//   updatedAt DateTime @updatedAt
+  designationId Int?
 
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
+  status        EmploymentStatus @default(ACTIVE)
+  leavingDate   DateTime?
+  leavingReason String?
 
-//   school School @relation(fields: [schoolId], references: [id])
+  user        User         @relation(fields: [userId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  designation Designation? @relation(fields: [designationId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
 
-//   feeStructureItems FeeStructureItem[]
+  classTeachers   ClassTeacher[]
+  teacherSubjects TeacherSubject[]
+  timetables      Timetable[]
+  payrolls        Payroll[]
 
-//   studentFeeItems  StudentFeeItem[]
-//   studentDiscounts StudentDiscount[]
+  deletedAt DateTime? // soft delete
 
-//   @@unique([schoolId, name])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  phone String?
+
+  @@unique([userId])
+  @@unique([schoolId, teacherCode])
+  @@unique([id, schoolId])
+  @@unique([userId, schoolId])
+  @@index([schoolId, status])
+  @@index([designationId])
+}
+
+///////////////////////////////////////////////////////////////
+// DESIGNATION
+///////////////////////////////////////////////////////////////
+
+model Designation {
+  isActive   Boolean   @default(true)
+  archivedAt DateTime?
+
+  periods EmploymentPeriod[] @relation("EmploymentPeriod_designation")
+
+  id Int @id @default(autoincrement())
+
+  schoolId    Int
+  name        String
+  description String?
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  teachers Teacher[]
+  staff    Staff[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([schoolId, name])
+  @@unique([id, schoolId])
+  @@index([schoolId, isActive])
+  @@index([schoolId])
+}
+
+///////////////////////////////////////////////////////////////
+// STAFF (non-teaching)
+///////////////////////////////////////////////////////////////
+
+model Staff {
+  employmentType String?
+
+  employmentPeriods EmploymentPeriod[] @relation("EmploymentPeriod_staff")
+
+  documents PrivateDocument[] @relation("PrivateDocument_staff")
+
+  id Int @id @default(autoincrement())
+
+  userId        Int
+  schoolId      Int
+  designationId Int
+
+  // Migration: pehle nullable, backfill (S-0001...), phir required
+  employeeCode  String
+  joiningDate   DateTime?
+  gender        String?
+  qualification String?
+
+  status        EmploymentStatus @default(ACTIVE)
+  leavingDate   DateTime?
+  leavingReason String?
+
+  user        User        @relation(fields: [userId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  designation Designation @relation(fields: [designationId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  payrolls Payroll[]
+
+  deletedAt DateTime? // soft delete
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId])
+  @@unique([schoolId, employeeCode])
+  @@unique([userId, schoolId])
+  @@unique([id, schoolId])
+  @@index([schoolId, designationId])
+  @@index([schoolId, status])
+}
+
+///////////////////////////////////////////////////////////////
+// PAYROLL (teacher YA staff, exactly ek)
+///////////////////////////////////////////////////////////////
+// Sensitive: sirf SCHOOL_ADMIN / ACCOUNTANT permission se dikhao,
+// har change AuditLog me. See docs/mysql-phase2 for proposed checks.
+
+model Payroll {
+  id Int @id @default(autoincrement())
+
+  schoolId  Int
+  staffId   Int?
+  teacherId Int?
+
+  salary     Decimal @db.Decimal(10, 2)
+  allowances Decimal @default(0) @db.Decimal(10, 2)
+  deductions Decimal @default(0) @db.Decimal(10, 2)
+  netSalary  Decimal @db.Decimal(10, 2)
+
+  month Int // 1-12
+  year  Int
+
+  status PayrollStatus @default(PENDING)
+
+  paidAt           DateTime?
+  paymentMode      String?
+  paymentReference String?
+
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  staff   Staff?   @relation(fields: [staffId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+  teacher Teacher? @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict, onUpdate: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([staffId, month, year])
+  @@unique([teacherId, month, year])
+  @@index([schoolId, year, month])
+  @@index([schoolId, status])
+}
+
+///////////////////////////////////////////////////////////////
+// ENUMS
+///////////////////////////////////////////////////////////////
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  RESIGNED
+  TERMINATED
+}
+
+enum PayrollStatus {
+  PENDING
+  APPROVED
+  PAID
+  CANCELLED
+}
+
+// generator client {
+//   provider = "prisma-client-js"
+//   output   = "../src/generated/prisma"
 // }
 
-////////////////////////////////////////////////////////
-// 💰 FEE STRUCTURE
-////////////////////////////////////////////////////////
-
-// model FeeStructure {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   academicYearId Int
-
-//   classId Int
-
-//   name       String
-//   isActive   Boolean @default(true)
-//   dueDay     Int
-//   monthlyFee Float   @default(0)
-
-//   yearlyFee Float @default(0)
-
-//   oneTimeFee Float @default(0)
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
-
-//   class Class @relation(fields: [classId], references: [id])
-
-//   items FeeStructureItem[]
-
-//   studentFees StudentFee[]
-
-//   // =====================================
-//   // UNIQUE
-//   // =====================================
-
-//   @@unique([schoolId, academicYearId, classId])
-//   @@index([schoolId])
-//   @@index([classId])
+// datasource db {
+//   provider = "mysql"
 // }
 
-// model FeeStructureItem {
-//   id Int @id @default(autoincrement())
-
-//   feeStructureId Int
-
-//   feeHeadId Int
-
-//   amount Decimal @db.Decimal(10, 2)
-
-//   frequency FeeFrequency
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
-
-//   feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
-
-//   @@unique([feeStructureId, feeHeadId])
-// }
-
-////////////////////////////////////////////////////////
-// 💰 FEE STRUCTURE ITEMS
-////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////
-// 🚌 TRANSPORT ROUTES
-////////////////////////////////////////////////////////
-
-// model TransportRoute {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   name String
-
-//   pickupPoint String?
-
-//   amount Float
-
-//   isActive Boolean @default(true)
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   studentAcademicRecords StudentAcademicRecord[]
-
-//   @@unique([schoolId, name])
-// }
-
-////////////////////////////////////////////////////////
-// 📚 BOOK PACKAGE
-////////////////////////////////////////////////////////
-
-// model BookPackage {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   classId Int
-
-//   name String
-
-//   amount Float
-
-//   isActive Boolean @default(true)
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   class Class @relation(fields: [classId], references: [id])
-// }
-
-////////////////////////////////////////////////////////
-// 🧾 STUDENT FEES / INVOICES
-////////////////////////////////////////////////////////
-
-// model StudentFee {
-//   id Int @id @default(autoincrement())
-
-//   invoiceNo String? @unique
-
-//   schoolId Int
-
-//   studentId Int
-
-//   feeStructureId Int
-
-//   month Int?
-
-//   year Int?
-
-//   totalAmount Decimal @db.Decimal(10, 2)
-
-//   paidAmount Decimal @default(0) @db.Decimal(10, 2)
-
-//   dueAmount Decimal @db.Decimal(10, 2)
-
-//   lateFee Decimal @default(0) @db.Decimal(10, 2)
-
-//   discount Decimal @default(0) @db.Decimal(10, 2)
-
-//   isAdmissionFee Boolean @default(false)
-
-//   status FeeStatus @default(PENDING)
-
-//   dueDate DateTime
-
-//   remarks String?
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   student Student @relation(fields: [studentId], references: [id])
-
-//   feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id])
-
-//   items StudentFeeItem[]
-
-//   receipts PaymentReceipt[]
-
-//   @@unique([studentId, feeStructureId, month, year])
-//   @@index([studentId])
-//   @@index([schoolId])
-//   @@index([status])
-// }
-
-// model StudentFeeItem {
-//   id Int @id @default(autoincrement())
-
-//   studentFeeId Int
-
-//   feeHeadId Int
-
-//   amount Decimal @db.Decimal(10, 2)
-
-//   frequency FeeFrequency
-
-//   createdAt DateTime @default(now())
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
-
-//   feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
-
-//   @@index([studentFeeId])
-//   @@index([feeHeadId])
-// }
-
-////////////////////////////////////////////////////////
-// 🧾 PAYMENT RECEIPTS
-////////////////////////////////////////////////////////
-
-// model PaymentReceipt {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   studentFeeId Int
-
-//   receiptNo String @unique
-
-//   amount Float
-
-//   paymentDate DateTime @default(now())
-
-//   paymentMethod PaymentMethod
-
-//   transactionId String?
-
-//   remarks String?
-
-//   receivedById Int?
-
-//   status PaymentTransactionStatus @default(SUCCESS)
-
-//   createdAt DateTime @default(now())
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
-
-//   receivedBy User? @relation(fields: [receivedById], references: [id])
-// }
-
-// ////////////////////////////////////////////////////////
-// // ENUMS
-// ////////////////////////////////////////////////////////
-
-// enum FeeStatus {
-//   PAID
-
-//   PARTIAL
-
-//   PENDING
-
-//   OVERDUE
-// }
-
-// ////////////////////////////////////////////////////////
-
-// enum PaymentMethod {
-//   CASH
-
-//   ONLINE
-
-//   UPI
-
-//   CARD
-
-//   BANK_TRANSFER
-// }
-
-// model StudentScholarship {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   studentId Int
-
-//   scholarshipId Int
-
-//   isActive Boolean @default(true)
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   student Student @relation(fields: [studentId], references: [id])
-
-//   scholarship Scholarship @relation(fields: [scholarshipId], references: [id])
-
-//   @@unique([studentId, scholarshipId])
-// }
-
-// model Scholarship {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   name String
-
-//   type ScholarshipType
-
-//   amount Float
-
-//   description String?
-
-//   isActive Boolean @default(true)
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   studentScholarships StudentScholarship[]
-// }
-
-// model StudentDiscount {
-//   id Int @id @default(autoincrement())
-
-//   schoolId  Int
-//   studentId Int
-//   feeHeadId Int
-
-//   type DiscountType
-
-//   amount Decimal @db.Decimal(10, 2)
-
-//   applyType DiscountApplyType
-
-//   startMonth Int?
-//   endMonth   Int?
-
-//   remarks String?
-
-//   isActive Boolean @default(true)
-
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-
-//   school  School  @relation(fields: [schoolId], references: [id])
-//   student Student @relation(fields: [studentId], references: [id])
-//   feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
-
-//   @@index([schoolId])
-//   @@index([studentId])
-//   @@index([feeHeadId])
-// }
-
-////////////////////////////////////////////////////////
-
-// enum PaymentTransactionStatus {
-//   SUCCESS
-
-//   FAILED
-
-//   PENDING
-// }
-
-// enum FeeFrequency {
-//   MONTHLY
-
-//   QUARTERLY
-
-//   HALF_YEARLY
-
-//   YEARLY
-
-//   ONE_TIME
-// }
-
-// enum DiscountType {
-//   FIXED
-
-//   PERCENTAGE
-// }
-
-// enum DiscountApplyType {
-//   ONE_TIME
-
-//   MONTHLY
-
-//   YEARLY
-// }
-
-// enum ScholarshipType {
-//   FIXED
-
-//   PERCENTAGE
-// }
-
-/////////////////////////////
-// 📝 EXAMS & RESULTS
-/////////////////////////////
-
-/////////////////////////////
-// 📝 EXAM
-/////////////////////////////
-
-// model Exam {
-//   id Int @id @default(autoincrement())
-
-//   schoolId Int
-
-//   academicYearId Int
-
-//   classId Int
-
-//   sectionId Int?
-
-//   name String
-
-//   examType ExamType
-
-//   startDate DateTime
-
-//   endDate DateTime
-
-//   isPublished Boolean @default(false)
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   school School @relation(fields: [schoolId], references: [id])
-
-//   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
-
-//   class Class @relation(fields: [classId], references: [id])
-
-//   section Section? @relation(fields: [sectionId], references: [id])
-
-//   subjects ExamSubject[]
-// }
-
-// /////////////////////////////
-// // 📝 EXAM SUBJECTS
-// /////////////////////////////
-
-// model ExamSubject {
-//   id Int @id @default(autoincrement())
-
-//   examId Int
-
-//   subjectId Int
-
-//   examDate DateTime
-
-//   totalMarks Float
-
-//   passingMarks Float
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
-
-//   subject Subject @relation(fields: [subjectId], references: [id])
-
-//   marks ExamMark[]
-
-//   // =====================================
-//   // UNIQUE
-//   // =====================================
-
-//   @@unique([examId, subjectId])
-// }
-
-// /////////////////////////////
-// // 📝 EXAM MARKS
-// /////////////////////////////
-
-// model ExamMark {
-//   id Int @id @default(autoincrement())
-
-//   examSubjectId Int
-
-//   studentId Int
-
-//   obtainedMarks Float
-
-//   remarks String?
-
-//   createdAt DateTime @default(now())
-
-//   updatedAt DateTime @updatedAt
-
-//   // =====================================
-//   // RELATIONS
-//   // =====================================
-
-//   examSubject ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
-
-//   student Student @relation(fields: [studentId], references: [id])
-
-//   // =====================================
-//   // UNIQUE
-//   // =====================================
-
-//   @@unique([examSubjectId, studentId])
-// }
-
-// /////////////////////////////
-// // 📝 EXAM TYPE
-// /////////////////////////////
-
-// enum ExamType {
-//   UNIT_TEST
-
-//   MID_TERM
-
-//   FINAL_EXAM
-
-//   PRACTICAL
-// }
-
-/////////////////////////////
-// 🧾 AUDIT LOG (ENTERPRISE)
-/////////////////////////////
-
-// model AuditLog {
-//   id        Int      @id @default(autoincrement())
-//   userId    Int
-//   action    String
-//   entity    String
-//   entityId  Int?
-//   createdAt DateTime @default(now())
-// }
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}

@@ -38,7 +38,7 @@ class FeeHeadRepository {
 
         name: {
           equals: name,
-          mode: "insensitive",
+
         },
       },
     });

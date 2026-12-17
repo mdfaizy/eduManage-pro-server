@@ -1,53 +1,21 @@
-import prisma from "../../config/prisma";
+import { ApiError } from "../../middlewares/error.middleware.js";
+import * as a from "../academic/core.js";
 
-export class AcademicYearRepository {
-  create(data: any) {
-    return prisma.academicYear.create({ data });
-  }
-
-  findAll(schoolId: number) {
-    return prisma.academicYear.findMany({
-      where: { schoolId },
-      orderBy: { startDate: "desc" },
-    });
-  }
-
-  findById(id: number) {
-    return prisma.academicYear.findUnique({
-      where: { id },
-    });
-  }
-
-  async setActive(id: number, schoolId: number) {
-    // 🔥 first deactivate all
-    await prisma.academicYear.updateMany({
-      where: { schoolId },
-      data: { isActive: false },
-    });
-
-    // 🔥 activate selected
-    return prisma.academicYear.update({
-      where: { id },
-      data: { isActive: true },
-    });
-  }
-
-  update(id: number, data: any) {
-    return prisma.academicYear.update({
-      where: { id },
-      data,
-    });
-  }
-
-  delete(id: number) {
-    return prisma.academicYear.delete({
-      where: { id },
-    });
-  }
-
-  getActive(schoolId: number) {
-    return prisma.academicYear.findFirst({
-      where: { schoolId, isActive: true },
-    });
-  }
+export async function range(c: a.Ctx, startDate: Date | null, endDate: Date | null, id?: number) {
+  if (!startDate || !endDate || startDate >= endDate) throw new ApiError(400, "Invalid year dates");
+  a.conflict(
+    await c.tx.academicYear.findFirst({
+      where: {
+        schoolId: c.schoolId,
+        id: id ? { not: id } : undefined,
+        startDate: { lte: endDate },
+        endDate: { gte: startDate },
+      },
+    }),
+    "Overlapping academic year",
+  );
+}
+export async function one(c: a.Ctx, id: number) {
+  const row = a.requireRow(await c.tx.academicYear.findFirst({ where: { schoolId: c.schoolId, id } }));
+  return row;
 }

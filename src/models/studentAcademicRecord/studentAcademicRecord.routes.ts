@@ -1,140 +1,19 @@
-// import { Router }
-// from "express";
-
-// import StudentAcademicRecordController
-// from "./studentAcademicRecord.controller.js";
-
-// import { authMiddleware }
-// from "../../middlewares/auth.js";
-
-// const router = Router();
-
-// // =====================================================
-// // CURRENT
-// // =====================================================
-
-// router.get(
-//   "/current/:studentId",
-//   authMiddleware,
-//   (req, res) =>
-//     StudentAcademicRecordController.current(
-//       req,
-//       res
-//     )
-// );
-
-// // =====================================================
-// // HISTORY
-// // =====================================================
-
-// router.get(
-//   "/history/:studentId",
-//   authMiddleware,
-//   (req, res) =>
-//     StudentAcademicRecordController.history(
-//       req,
-//       res
-//     )
-// );
-
-// // =====================================================
-// // PROMOTE
-// // =====================================================
-
-// router.post(
-//   "/promote",
-//   authMiddleware,
-//   (req, res) =>
-//     StudentAcademicRecordController.promote(
-//       req,
-//       res
-//     )
-// );
-
-// export default router;
-
-
-import { Router }from "express";
-
-import StudentAcademicRecordController from "./studentAcademicRecord.controller.js";
-
-import { authMiddleware } from "../../middlewares/auth.js";
-
+import { Router } from "express";
+import * as c from "./studentAcademicRecord.controller.js";
 const router = Router();
-
-// =====================================================
-// CURRENT
-// =====================================================
-
-router.get(
-  "/current/:studentId", authMiddleware,  (req, res) =>StudentAcademicRecordController.current(req,res));
-
-// =====================================================
-// HISTORY
-// =====================================================
-
-router.get(
-  "/history/:studentId",
-  authMiddleware,
-  (req, res) =>
-    StudentAcademicRecordController.history(
-      req,
-      res
-    )
-);
-
-// =====================================================
-// SINGLE PROMOTION
-// =====================================================
-
-router.post(
-  "/promote",
-  authMiddleware,
-  (req, res) =>
-    StudentAcademicRecordController.promote(
-      req,
-      res
-    )
-);
-
-// =====================================================
-// BULK PROMOTION
-// =====================================================
-
-router.post(
-  "/bulk-promote",
-  authMiddleware,
-  (req, res) =>
-    StudentAcademicRecordController.bulkPromote(
-      req,
-      res
-    )
-);
-
-
-// =====================================================
-// GET STUDENTS
-// =====================================================
-
-router.get(
-  "/promotion-students",
-  authMiddleware,
-  (req, res) =>
-    StudentAcademicRecordController
-      .getPromotionStudents(
-        req,
-        res
-      )
-);
-
-router.get(
-  "/records",
-  authMiddleware,
-  (req, res) =>
-    StudentAcademicRecordController
-      .getAllRecords(req, res)
-);
-router.post("/revert-promotion",authMiddleware,(req, res) =>StudentAcademicRecordController.revertPromotion(
-        req,res));
+router.get("/export", c.csv);
+router.post("/import", c.upload);
+router.get("/:id/placements", c.placements);
+router.get("/current/:studentId", c.current);
+router.get("/history/:studentId", c.history);
+router.get("/records", c.all);
+router.get("/promotion-students", c.candidates);
+router.get("/:id/subjects", c.subjects);
+router.post("/", c.create);
+router.post("/promote", c.promote);
+router.post("/bulk-promote", c.batch);
+router.post("/revert-promotion", c.revert);
+router.patch("/:id/transfer", c.transfer);
+router.patch("/:id/close", c.close);
+router.patch("/:id/withdraw", c.withdraw);
 export default router;
-

@@ -1,0 +1,170 @@
+{
+  "info": {
+    "name": "School ERP manual - send individually",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if(pm.variables.get(\"baseUrl\")!==\"http://localhost:8000\" || pm.info.iterationCount>1) {pm.execution.skipRequest();throw Error(\"Manual localhost only\")}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "First login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/super-admin/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{superAdminEmail}}\",\n  \"password\": \"{{vault:bootstrapPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Change password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/change-password",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"currentPassword\": \"{{vault:bootstrapPassword}}\",\n  \"newPassword\": \"{{vault:newPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/super-admin/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{superAdminEmail}}\",\n  \"password\": \"{{vault:newPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "My profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/me",
+        "header": []
+      }
+    },
+    {
+      "name": "Refresh",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "List permissions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/permissions",
+        "header": []
+      }
+    },
+    {
+      "name": "Get permission",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/permissions/{{permissionId}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Create permission",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/permissions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"key\": \"{{permissionKey}}\",\n  \"description\": \"Manual permission\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Edit permission",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/permissions/{{permissionId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"key\": \"{{permissionKey}}\",\n  \"description\": \"Manual permission\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Delete permission",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/permissions/{{permissionId}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Create plan",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/plans",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"CAMPUS\",\n  \"name\": \"Campus\",\n  \"price\": \"100.00\",\n  \"currency\": \"INR\",\n  \"billingCycle\": \"MONTHLY\",\n  \"trialDays\": 14,\n  \"features\": {}\n}"
+        }
+      }
+    }
+  ]
+}

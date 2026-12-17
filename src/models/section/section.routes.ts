@@ -1,24 +1,11 @@
 import { Router } from "express";
-import { SectionController } from "./section.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./section.controller.js";
 const router = Router();
-const controller = new SectionController();
-
-router.post("/", authMiddleware,controller.create);
-router.get("/",authMiddleware, controller.getByClass);
-router.get(
-  "/class/:classId",
-  authMiddleware,
-  controller.getSectionsByClass
-);
-router.patch(
-  "/toggle-status/:id",
-  authMiddleware,
-  controller.toggleStatus
-);
-router.get("/:id", authMiddleware, controller.getOne);
-router.patch("/:id", authMiddleware, controller.update);
-router.delete("/:id", authMiddleware,controller.delete);
-
+router.post("/", c.create);
+router.get("/", c.all);
+router.get("/class/:classId", c.all);
+router.patch("/toggle-status/:id", c.toggle);
+router.get("/:id", c.one);
+router.patch("/:id", c.update);
+router.delete("/:id", c.archive);
 export default router;

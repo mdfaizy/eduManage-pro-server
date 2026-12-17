@@ -21,7 +21,7 @@ export class PermissionController {
   async createPermission(req: Request, res: Response) {
     try {
       const { key, description } = req.body;
-      console.log(req.body); 
+
       const permission = await this.service.createPermission(
         key,
         description
@@ -31,10 +31,10 @@ export class PermissionController {
         message: "Permission created successfully",
         data: permission,
       });
-    } catch (e: any) {
+    } catch {
       return res
         .status(HTTP_STATUS_CODE.BAD_REQUEST)
-        .json({ error: e.message });
+        .json({ error: "Permission operation failed" });
     }
   }
 
@@ -52,10 +52,10 @@ export class PermissionController {
 
       const permission = await this.service.getPermissionById(id);
       return res.status(HTTP_STATUS_CODE.OK).json({ data: permission });
-    } catch (e: any) {
+    } catch {
       return res
         .status(HTTP_STATUS_CODE.NOT_FOUND)
-        .json({ error: e.message });
+        .json({ error: "Permission operation failed" });
     }
   }
 
@@ -76,10 +76,10 @@ export class PermissionController {
         message: "Permission updated successfully",
         data: permission,
       });
-    } catch (e: any) {
+    } catch {
       return res
         .status(HTTP_STATUS_CODE.BAD_REQUEST)
-        .json({ error: e.message });
+        .json({ error: "Permission operation failed" });
     }
   }
 
@@ -93,10 +93,10 @@ export class PermissionController {
       return res
         .status(HTTP_STATUS_CODE.OK)
         .json({ message: "Permission deleted successfully" });
-    } catch (e: any) {
+    } catch {
       return res
         .status(HTTP_STATUS_CODE.INTERNAL_SERVER_ERROR)
-        .json({ error: e.message });
+        .json({ error: "Permission operation failed" });
     }
   }
 }

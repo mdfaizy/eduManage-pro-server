@@ -238,6 +238,7 @@ class LateFeeWaiverRepository {
         },
 
         data: {
+          lateFeeWaived: totalWaived,
           dueAmount,
           status,
         },

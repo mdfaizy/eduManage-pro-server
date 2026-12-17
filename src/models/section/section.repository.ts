@@ -1,104 +1,19 @@
-import prisma from "../../config/prisma";
-export class SectionRepository {
-create(data: any) {
-    return prisma.section.create({ data });
-  }
-findSections(classId?: number, schoolId?: number) {
-  return prisma.section.findMany({
-    where: {
-      ...(schoolId && { schoolId }),
-      ...(classId && { classId }),
-    },
-    include: {
-      class: {
-        include: {
-          // grade: true,   // ⭐ ADD THIS
-        },
-      },
-      school: true,
-    },
-    orderBy: { id: "asc" },
-  });
+import * as a from "../academic/core.js";
+
+export const where = (schoolId: number, id?: number) => ({ schoolId, id });
+export async function one(c: a.Ctx, id: number) {
+  return a.requireRow(await c.tx.section.findFirst({ where: where(c.schoolId, id) }));
 }
-
-findById(id: number,  schoolId: number) {
-  return prisma.section.findFirst({
-    where: { id ,schoolId,},
-    include: {
-      class: {
-        include: {
-          // grade: true,
-        },
-      },
-      school: true,
-
-      _count: {
-        select: {
-          // students: true,  // ⭐ COUNT STUDENTS
-          admissions: true,
-        },
-      },
-    },
-  });
+export async function used(c: a.Ctx, id: number) {
+  const record = a.requireRow(
+    await c.tx.section.findFirst({ where: where(c.schoolId, id), select: { _count: true } }),
+  );
+  return a.occupied(record._count);
 }
-
-delete(
-  id: number,
-  schoolId: number
-) {
-
-  return prisma.section.deleteMany({
-    where: {
-      id,
-      schoolId,
-    },
-  });
-}
-  // exists(name: string, classId: number) {
-  //   return prisma.section.findFirst({ where: { name, classId } });
-  // }
-  exists(
-  name: string,
-  classId: number,
-  schoolId: number
-) {
-
-  return prisma.section.findFirst({
-    where: {
-      name,
-      classId,
-      schoolId,
-    },
-  });
-}
-  getClassWithSections(classId: number) {
-    return prisma.class.findUnique({
-      where: { id: classId },
-      include: { sections: true },
-    });
-  }
-//   update(id: number, data: any) {
-//   return prisma.section.update({
-//     where: { id },
-//     data,
-//   });
-// }
-
-update(
-  id: number,
-  schoolId: number,
-  data: any
-) {
-
-  return prisma.section.updateMany({
-    where: {
-      id,
-      schoolId,
-    },
-
-    data,
-  });
-}
-
-
+export async function parent(c: a.Ctx, classId: number) {
+  return a.requireRow(
+    await c.tx.class.findFirst({
+      where: { schoolId: c.schoolId, id: classId, isActive: true, isDeleted: false },
+    }),
+  );
 }

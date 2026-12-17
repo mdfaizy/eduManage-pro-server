@@ -1,308 +1,55 @@
-import { SectionRepository } from "./section.repository";
-export class SectionService {
-private repo = new SectionRepository();
-// async createSection(name: string, classId: number, schoolId: number, capacity?: number) {
-//   if (!name) throw new Error("Section name required");
-//   if (!classId) throw new Error("Class required");
-//   const exists = await this.repo.exists(name, classId);
-//   if (exists) throw new Error("Section already exists in this class");
-//   return this.repo.create({ name, classId, schoolId, capacity });
-// }
+import * as a from "../academic/core.js";
+import * as db from "./section.repository.js";
 
-async createSection(
-  name: string,
-  classId: number,
-  schoolId: number,
-  capacity?: number
-) {
-
-  if (!name) {
-    throw new Error(
-      "Section name required"
+export const input = a.named.extend({
+  displayOrder: a.z.number().int().min(0).max(2147483647).nullable().optional(),
+  classId: a.id,
+  capacity: a.id.nullable().optional(),
+});
+export async function create(c: a.Ctx, body: unknown) {
+  const data = input.parse(body);
+  const parent = await db.parent(c, data.classId);
+  a.invalid(parent.maxStudents && data.capacity && data.capacity > parent.maxStudents);
+  return a.log(
+    c,
+    "Section",
+    "create",
+    await c.tx.section.create({ data: { ...data, schoolId: c.schoolId } }),
+  );
+}
+export async function change(c: a.Ctx, id: number, body: unknown, action = "update") {
+  const old = await db.one(c, id);
+  a.conflict(old.archivedAt, "Archived section");
+  const data = input
+    .omit({ classId: true })
+    .partial()
+    .parse(
+      action === "archive"
+        ? { isActive: false }
+        : action === "toggle"
+          ? { isActive: !old.isActive }
+          : body,
     );
+  a.invalid(!Object.keys(data).length);
+  if (action === "archive" || (data.name && data.name !== old.name) || data.isActive === false)
+    a.conflict(await db.used(c, id));
+
+  const parent = await db.parent(c, old.classId);
+  a.invalid(parent.maxStudents && data.capacity && data.capacity > parent.maxStudents);
+  if (data.capacity != null) {
+    const n = await c.tx.studentAcademicRecord.count({
+      where: { schoolId: c.schoolId, sectionId: id, isCurrent: true },
+    });
+    a.conflict(data.capacity < n, "Capacity below enrollment");
   }
-
-  // OPTIONAL CAPACITY
-
-  if (
-    capacity !== undefined &&
-    capacity <= 0
-  ) {
-
-    throw new Error(
-      "Section capacity must be greater than 0"
-    );
-  }
-
-  const exists =
-    await this.repo.exists(
-      name,
-      classId,
-      schoolId
-    );
-
-  if (exists) {
-
-    throw new Error(
-      "Section already exists"
-    );
-  }
-
-  // GET CLASS
-
-  const classData =
-    await this.repo.getClassWithSections(
-      classId
-    );
-
-  if (!classData) {
-
-    throw new Error(
-      "Class not found"
-    );
-  }
-
-  // CHECK CLASS LIMIT
-
-  if (
-    capacity !== undefined &&
-    classData.maxStudents
-  ) {
-
-    const usedCapacity =
-      classData.sections.reduce(
-        (sum, sec) =>
-          sum +
-          (sec.capacity || 0),
-        0
-      );
-
-    const remaining =
-      classData.maxStudents -
-      usedCapacity;
-
-    if (
-      capacity > remaining
-    ) {
-
-      throw new Error(
-        `Only ${remaining} seats left in this class`
-      );
-    }
-  }
-
-  // CREATE
-
-  return this.repo.create({
-
-    name,
-
-    classId,
-
-    schoolId,
-
-    ...(capacity !== undefined && {
-      capacity,
+  return a.log(
+    c,
+    "Section",
+    action,
+    await c.tx.section.update({
+      where: { id, schoolId: c.schoolId },
+      data: { ...data, archivedAt: action === "archive" ? new Date() : undefined },
     }),
-  });
-}
-async toggleStatus(
-  id: number,
-  schoolId: number,
-  isActive: boolean
-) {
-
-  const existing =
-    await this.repo.findById(
-      id,
-      schoolId
-    );
-
-  if (!existing) {
-
-    throw new Error(
-      "Section not found"
-    );
-  }
-
-  return this.repo.update(
-    id,
-    schoolId,
-    {
-      isActive,
-    }
+    old,
   );
-}
-
-  async getSections(classId?: number, schoolId?: number) {
-    return this.repo.findSections(classId, schoolId);
-  }
-async getSectionById(id: number,schoolId:number) {
-  return this.repo.findById(id,schoolId);
-}
- async deleteSection(
-  id: number,
-  schoolId: number
-) {
-
-  return this.repo.delete(
-    id,
-    schoolId
-  );
-}
-//   async updateSection(id: number, data: any) {
-//   const allowedFields = ["name", "capacity", "isActive", "classTeacherId"];
-
-//   const updateData: any = {};
-//   for (const key of allowedFields) {
-//     if (data[key] !== undefined) updateData[key] = data[key];
-//   }
-
-//   return this.repo.update(id, updateData);
-// }
-
-async updateSection(
-  id: number,
-  schoolId: number,
-  data: any
-) {
-
-  // =====================================
-  // CHECK EXISTING
-  // =====================================
-
-  const existing =
-    await this.repo.findById(
-      id,
-      schoolId
-    );
-
-  if (!existing) {
-
-    throw new Error(
-      "Section not found"
-    );
-  }
-
-  // =====================================
-  // ALLOWED FIELDS
-  // =====================================
-
-  const allowedFields = [
-    "name",
-    "capacity",
-    "isActive",
-    "classTeacherId",
-  ];
-
-  const updateData: any = {};
-
-  for (const key of allowedFields) {
-
-    if (
-      data[key] !== undefined
-    ) {
-
-      updateData[key] =
-        data[key];
-    }
-  }
-
-  // =====================================
-  // CAPACITY VALIDATION
-  // =====================================
-
-  if (
-    updateData.capacity !== undefined
-  ) {
-
-    const capacity =
-      Number(
-        updateData.capacity
-      );
-
-    if (capacity <= 0) {
-
-      throw new Error(
-        "Capacity must be greater than 0"
-      );
-    }
-
-    // ===================================
-    // CHECK CLASS LIMIT
-    // ===================================
-
-    const classData =
-      await this.repo
-        .getClassWithSections(
-          existing.classId
-        );
-
-    if (
-      classData?.maxStudents
-    ) {
-
-      const usedCapacity =
-        classData.sections
-          .filter(
-            (sec) =>
-              sec.id !== id
-          )
-          .reduce(
-            (sum, sec) =>
-              sum +
-              (sec.capacity || 0),
-            0
-          );
-
-      const remaining =
-        classData.maxStudents -
-        usedCapacity;
-
-      if (
-        capacity > remaining
-      ) {
-
-        throw new Error(
-          `Only ${remaining} seats left in this class`
-        );
-      }
-    }
-
-    updateData.capacity =
-      capacity;
-  }
-
-  // =====================================
-  // UPDATE
-  // =====================================
-
-  return this.repo.update(
-    id,
-    schoolId,
-    updateData
-  );
-}
-
-async getSectionsByClass(
-  classId: number,
-  schoolId: number
-) {
-
-  const classData =
-    await this.repo.getClassWithSections(
-      classId,
-    );
-
-  if (!classData) {
-    throw new Error(
-      "Class not found"
-    );
-  }
-
-  return classData.sections || [];
-}
-
-
-
 }

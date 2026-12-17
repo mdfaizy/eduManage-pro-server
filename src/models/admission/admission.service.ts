@@ -1,693 +1,269 @@
-import prisma from "../../config/prisma.js";
-import studentFeeService
-from "../studentFee/studentFee.service.js";
-import StudentAcademicRecordRepository
-from "../student/student-academic-record.repository.js";
+import { status as accountStatus } from "../people/accounts.js";
+import * as a from "../people/core.js";
+import * as db from "./admission.repository.js";
 
-import {AdmissionRepository}
-from "./admission.repository.js";
-
-import { StudentService }
-from "../student/student.service.js";
-
-export class AdmissionService {
-
-  private repo =
-    new AdmissionRepository();
-
-  private academicRepo =
-  StudentAcademicRecordRepository;
-
-  private studentService =
-    new StudentService();
-private studentFeeService =
-  studentFeeService;
-  // =====================================================
-  // APPLY ADMISSION
-  // =====================================================
-
-  // async applyAdmission(
-  //   payload: any,
-  //   schoolId: number
-  // ) {
-
-  //   return this.repo.create({
-
-  //     school: {
-  //       connect: {
-  //         id: schoolId,
-  //       },
-  //     },
-
-  //     studentName:
-  //       payload.studentName,
-
-  //     dob: payload.dob
-  //       ? new Date(payload.dob)
-  //       : null,
-
-  //     gender:
-  //       payload.gender,
-
-  //     address:
-  //       payload.address,
-
-  //     class: {
-  //       connect: {
-  //         id: payload.classId,
-  //       },
-  //     },
-
-  //     section:
-  //       payload.sectionId
-  //         ? {
-  //             connect: {
-  //               id:
-  //                 payload.sectionId,
-  //             },
-  //           }
-  //         : undefined,
-
-  //     academicYear: {
-  //       connect: {
-  //         id:
-  //           payload.academicYearId,
-  //       },
-  //     },
-
-  //     status: "PENDING",
-  //   });
-  // }
-  async applyAdmission(
-  payload: any,
-  schoolId: number
-) {
-
-  return this.repo.create({
-
-    // =================================
-    // School
-    // =================================
-
-    school: {
-      connect: {
-        id: schoolId,
-      },
+import * as enrollment from "../studentAcademicRecord/studentAcademicRecord.service.js";
+import * as students from "../student/student.service.js";
+import { link } from "../parent/parent.service.js";
+const input = a.z
+  .object({
+    studentName: a.name,
+    applicationRef: a.name.max(120).optional(),
+    academicYearId: a.id,
+    classId: a.id,
+    sectionId: a.id.nullable().optional(),
+    studentId: a.id.optional(),
+    dob: a.dob.optional(),
+    gender: a.gender.optional(),
+    address: a.name.optional(),
+    email: a.email.optional(),
+    phoneNumber: a.phone.optional(),
+    admissionType: a.z.enum(["NEW", "TRANSFER", "READMISSION"]).optional(),
+    previousSchool: a.name.optional(),
+    previousBoard: a.name.optional(),
+    previousClass: a.name.optional(),
+    previousPercentage: a.z.number().min(0).max(100).optional(),
+    guardianName: a.name.optional(),
+    guardianEmail: a.email.optional(),
+    guardianRelation: a.name.optional(),
+    guardianPhone: a.phone.optional(),
+    fatherName: a.name.optional(),
+    fatherPhone: a.phone.optional(),
+    fatherEmail: a.email.optional(),
+    fatherOccupation: a.name.optional(),
+    motherName: a.name.optional(),
+    motherPhone: a.phone.optional(),
+    motherEmail: a.email.optional(),
+    motherOccupation: a.name.optional(),
+  })
+  .strict();
+export async function save(c: a.Ctx, body: unknown, id?: number) {
+  const { schoolId, tx } = c;
+  const old = id ? await db.one(c, id) : null;
+  a.conflict(old && !["PENDING", "DRAFT"].includes(old.status), "Application locked");
+  const parsed = id
+    ? input.partial().parse(body)
+    : input.extend({ draft: a.z.boolean().optional() }).parse(body);
+  const draft = "draft" in parsed && parsed.draft;
+  const patch = input.partial().strip().parse(parsed);
+  a.invalid(!Object.keys(patch).length);
+  const data = old ? { ...old, ...patch } : input.strip().parse(body);
+  await enrollment.capacity(c, data);
+  a.invalid(data.admissionType === "READMISSION" && !data.studentId);
+  if (data.studentId) {
+    a.allow(c, "student.read");
+    await a.feature(c, "student");
+    a.requireRow(
+      await tx.student.findFirst({
+        where: {
+          schoolId,
+          id: data.studentId,
+          isDeleted: false,
+          isActive: data.admissionType === "READMISSION" ? false : true,
+        },
+      }),
+    );
+  }
+  const contacts = [
+    data.email,
+    data.phoneNumber,
+    data.guardianEmail,
+    data.guardianPhone,
+    data.fatherPhone,
+    data.motherPhone,
+  ];
+  const duplicate = await tx.admission.findFirst({
+    where: {
+      schoolId,
+      academicYearId: data.academicYearId,
+      id: id ? { not: id } : undefined,
+      status: { notIn: ["REJECTED", "CANCELLED"] },
+      OR: [
+        ...(data.studentId ? [{ studentId: data.studentId }] : []),
+        {
+          studentName: data.studentName,
+          dob: data.dob ?? null,
+          ...(contacts.some(Boolean)
+            ? {
+                OR: [
+                  { email: data.email ?? undefined },
+                  { phoneNumber: data.phoneNumber ?? undefined },
+                  { guardianEmail: data.guardianEmail ?? undefined },
+                  { guardianPhone: data.guardianPhone ?? undefined },
+                  { fatherPhone: data.fatherPhone ?? undefined },
+                  { motherPhone: data.motherPhone ?? undefined },
+                ],
+              }
+            : { classId: data.classId }),
+        },
+      ],
     },
-
-    // =================================
-    // Personal
-    // =================================
-
-    studentName:
-      payload.studentName,
-
-    dob:
-      payload.dob
-        ? new Date(payload.dob)
-        : null,
-
-    gender:
-      payload.gender,
-
-    // =================================
-    // Contact
-    // =================================
-
-    address:
-      payload.address,
-
-    phoneNumber:
-      payload.phoneNumber,
-
-    email:
-      payload.email,
-
-    // =================================
-    // Academic
-    // =================================
-
-    class: {
-      connect: {
-        id: payload.classId,
-      },
-    },
-
-    section:
-      payload.sectionId
-        ? {
-            connect: {
-              id:
-                payload.sectionId,
-            },
-          }
-        : undefined,
-
-    academicYear: {
-      connect: {
-        id:
-          payload.academicYearId,
-      },
-    },
-
-    admissionType:
-      payload.admissionType,
-
-    previousSchool:
-      payload.previousSchool,
-
-
-    previousClass:
-      payload.previousClass,
-
-    previousPercentage:
-      payload.previousPercentage
-        ? Number(
-            payload.previousPercentage
-          )
-        : null,
-    bloodGroup:
-  payload.bloodGroup,
-
-nationality:
-  payload.nationality,
-
-religion:
-  payload.religion,
-
-caste:
-  payload.caste,
-
-aadharNumber:
-  payload.aadharNumber,
-
-fatherName:
-  payload.fatherName,
-
-fatherPhone:
-  payload.fatherPhone,
-
-fatherEmail:
-  payload.fatherEmail,
-
-fatherOccupation:
-  payload.fatherOccupation,
-
-motherName:
-  payload.motherName,
-
-motherPhone:
-  payload.motherPhone,
-
-motherEmail:
-  payload.motherEmail,
-
-motherOccupation:
-  payload.motherOccupation,
-
-guardianName:
-  payload.guardianName,
-
-guardianRelation:
-  payload.guardianRelation,
-
-guardianPhone:
-  payload.guardianPhone,
-
-guardianEmail:
-  payload.guardianEmail,
-    // =================================
-    // Status
-    // =================================
-
-    status:
-      "PENDING",
   });
-}
-
-  // =====================================================
-  // GENERATE ROLL NUMBER
-  // =====================================================
-
-  private async generateRollNumber(
-    tx: any,
-    schoolId: number,
-    academicYearId: number,
-    classId: number,
-    sectionId?: number
-  ) {
-
-    const count =
-      await tx.studentAcademicRecord.count({
-
-        where: {
-
-          schoolId,
-
-          academicYearId,
-
-          classId,
-
-          sectionId,
-
-          isCurrent: true,
-        },
+  a.conflict(duplicate, "Possible duplicate application");
+  const row = id
+    ? await tx.admission.update({ where: { id, schoolId }, data: { ...patch, documentsVerified: null } })
+    : await tx.admission.create({
+        data: { ...input.strip().parse(body), schoolId, status: draft ? "DRAFT" : "PENDING" },
       });
-
-    return count + 1;
-  }
-
-  // =====================================================
-  // GENERATE ADMISSION NUMBER
-  // =====================================================
-
-  private async generateAdmissionNo(
-    tx: any,
-    schoolId: number
-  ) {
-
-    const count =
-      await tx.admission.count({
-
-        where: {
-          schoolId,
-        },
-      });
-
-    const year =
-      new Date().getFullYear();
-
-    return `ADM-${year}-${String(
-      count + 1
-    ).padStart(4, "0")}`;
-  }
-
-  // =====================================================
-  // APPROVE ADMISSION
-  // =====================================================
-
-  async approveAdmission(
-    admissionId: number,
-    schoolId: number
-  ) {
-
-    return prisma.$transaction(
-      async (tx) => {
-
-        // 1️⃣ FIND ADMISSION
-
-        const admission =
-          await tx.admission.findFirst({
-
-            where: {
-
-              id: admissionId,
-
-              schoolId,
-            },
-          });
-
-        if (!admission) {
-          throw new Error(
-            "Admission not found"
-          );
-        }
-
-        if (
-          admission.status !==
-          "PENDING"
-        ) {
-          throw new Error(
-            "Already processed"
-          );
-        }
-
-        // 2️⃣ CREATE STUDENT
-
-        const student =
-          await this.studentService
-            .createFromAdmission(
-              tx,
-              admission,
-              schoolId
-            );
-
-        // 3️⃣ GENERATE ROLL NUMBER
-
-        const rollNumber =
-          await this.generateRollNumber(
-
-            tx,
-
-            schoolId,
-
-            admission.academicYearId,
-
-            admission.classId,
-
-            admission.sectionId ||
-              undefined
-          );
-
-        // 4️⃣ GENERATE ADMISSION NUMBER
-
-        const admissionNo =
-          await this.generateAdmissionNo(
-            tx,
-            schoolId
-          );
-
-        // 5️⃣ CREATE ACADEMIC RECORD
-
-        await this.academicRepo.create(
-
-          tx,
-
-          {
-
-            schoolId,
-
-            studentId:
-              student.id,
-
-            academicYearId:
-              admission.academicYearId,
-
-            classId:
-              admission.classId,
-
-            sectionId:
-              admission.sectionId,
-
-            rollNumber,
-
-            admissionNo,
-
-            isCurrent: true,
-
-            status: "ACTIVE",
-          }
-        );
-
-        ///////////////////////////////////////////////////
-// 6️⃣ FIND FEE STRUCTURE
-///////////////////////////////////////////////////
-
-// const feeStructure =await tx.feeStructure.findFirst({
-
-//     where: {
-
-//       schoolId,
-
-//       classId:
-//         admission.classId,
-
-//       academicYearId:
-//         admission.academicYearId,
-
-//       isActive: true,
-//     },
-//   });
-//   console.log("========== ADMISSION ==========");
-// console.log(admission);
-
-// console.log("========== STUDENT ==========");
-// console.log(student);
-
-// console.log("========== FEE STRUCTURE ==========");
-// console.log(feeStructure);
-// console.log("FEE STRUCTURE", feeStructure);
-// ///////////////////////////////////////////////////
-// // 7️⃣ GENERATE BASIC FEE
-// ///////////////////////////////////////////////////
-
-// // if (feeStructure) {
-
-// //   await tx.studentFee.create({
-
-// //     data: {
-
-// //       schoolId,
-
-// //       studentId:
-// //         student.id,
-
-// //       feeStructureId:
-// //         feeStructure.id,
-
-// //       month:
-// //         new Date().getMonth() + 1,
-
-// //       year:
-// //         new Date().getFullYear(),
-
-// //       totalAmount:
-// //         Number(
-// //           feeStructure.totalFee
-// //         ),
-
-// //       paidAmount: 0,
-
-// //       dueAmount:
-// //         Number(
-// //           feeStructure.totalFee
-// //         ),
-
-// //       lateFee: 0,
-
-// //       discount: 0,
-
-// //       isAdmissionFee: false,
-
-// //       status: "PENDING",
-
-// //       dueDate: new Date(),
-// //     },
-// //   });
-// // }
-// if (feeStructure) {
-// console.log("Calling Fee Generation...");
-//   await this.studentFeeService.generateWithTransaction(tx,
-//       {schoolId,
-//       studentId:student.id,
-//         feeStructureId:feeStructure.id,
-//         month:new Date().getMonth() + 1,
-//         year:new Date().getFullYear(),
-//         dueDate:new Date(),
-//       }
-//     );
-// }
-
-const feeStructure = await tx.feeStructure.findFirst({
-  where: {
-    schoolId,
-    classId: admission.classId,
-    academicYearId: admission.academicYearId,
-    isActive: true,
-  },
-});
-
-console.log("========== ADMISSION ==========");
-console.log(admission);
-
-console.log("========== STUDENT ==========");
-console.log(student);
-
-console.log("========== FEE STRUCTURE ==========");
-console.log(feeStructure);
-
-// ✅ Validation
-if (!feeStructure) {
-  throw new Error(
-    `Fee Structure not found for Class ${admission.classId} and Academic Year ${admission.academicYearId}. Please create Fee Structure first.`
-  );
+  await record(c, row, id ? "update" : draft ? "draft" : "submit");
+  return db.one(c, row.id);
 }
 
-console.log("Calling Fee Generation...");
-
-await this.studentFeeService.generateWithTransaction(tx, {
-  schoolId,
-  studentId: student.id,
-  feeStructureId: feeStructure.id,
-  month: new Date().getMonth() + 1,
-  year: new Date().getFullYear(),
-  dueDate: new Date(),
-});
-        // 6️⃣ UPDATE ADMISSION
-        await tx.admission.update({where: {id: admission.id,},
-          data: {
-            studentId:student.id,
-            rollNumber,
-            admissionNo,
-            status: "ACTIVE",
-          },
-        });
-        return {
-          message:"Admission approved successfully",
-          studentId:student.id,
-        };
-      }
-    );
-  }
-
-  // =====================================================
-  // LIST
-  // =====================================================
-
-  // async getAdmissions(
-  //   schoolId: number
-  // ) {
-
-  //   return this.repo.findAll(
-  //     schoolId
-  //   );
-  // }
-  async getAdmissions(
-  schoolId: number,
-  classId?: number,
-  sectionId?: number,
-  academicYearId?: number,
-  status?: string
+import type { AdmissionStatus } from "../../generated/prisma/index.js";
+export async function record(
+  c: a.Ctx,
+  row: { id: number; status: AdmissionStatus; documentsVerified?: boolean | null },
+  operation: string,
+  reason?: string,
 ) {
-
-  return this.repo.findAll(
-    schoolId,
-    classId,
-    sectionId,
-    academicYearId,
-    status
-  );
-
+  await c.tx.admissionDecision.create({
+    data: {
+      schoolId: c.schoolId,
+      admissionId: row.id,
+      actorId: c.userId,
+      operation,
+      status: row.status,
+      reason,
+      verified: row.documentsVerified,
+    },
+  });
+  await a.event(c, "Admission", row.id, operation, { status: row.status });
 }
-
-  // =====================================================
-  // SINGLE
-  // =====================================================
-
-  async getAdmissionById(
-    id: number,
-    schoolId: number
-  ) {
-
-    const admission =
-      await this.repo.findById(
-        id,
-        schoolId
-      );
-
-    if (!admission) {
-      throw new Error(
-        "Admission not found"
-      );
-    }
-
-    return admission;
-  }
-
-
-// =====================================================
-// UPDATE
-// =====================================================
-
-async updateAdmission(
+const transitions = {
+  submit: ["DRAFT"],
+  review: ["PENDING", "WAITLISTED"],
+  waitlist: ["UNDER_REVIEW", "PENDING"],
+  verify: ["PENDING", "UNDER_REVIEW", "WAITLISTED"],
+  approve: ["PENDING", "UNDER_REVIEW"],
+  reject: ["PENDING", "UNDER_REVIEW", "WAITLISTED"],
+  cancel: ["PENDING", "DRAFT", "APPROVED", "WAITLISTED", "UNDER_REVIEW"],
+};
+const states: Partial<Record<keyof typeof transitions, AdmissionStatus>> = {
+  submit: "PENDING",
+  review: "UNDER_REVIEW",
+  waitlist: "WAITLISTED",
+  approve: "APPROVED",
+  reject: "REJECTED",
+  cancel: "CANCELLED",
+};
+export async function decision(
+  c: a.Ctx,
   id: number,
-  schoolId: number,
-  payload: any
+  operation: keyof typeof transitions,
+  body: unknown,
 ) {
-
-  const admission =
-    await this.repo.findById(
-      id,
-      schoolId
-    );
-
-  if (!admission) {
-    throw new Error(
-      "Admission not found"
-    );
-  }
-
- return this.repo.update(
-
-  id,
-
-  schoolId,
-
-  // {
-  //   status: "CANCELLED",
-  // }
-    payload
-);
+  const row = await db.one(c, id);
+  const { reason, verified } = a.z
+    .object({ reason: a.name.optional(), verified: a.z.boolean().optional() })
+    .strict()
+    .parse(body ?? {});
+  a.invalid((operation === "verify") !== (verified !== undefined));
+  if (operation === "approve" && ["APPROVED", "ACTIVE"].includes(row.status)) return row;
+  a.conflict(!transitions[operation].includes(row.status), "Invalid admission transition");
+  if (operation === "approve" || operation === "submit") await enrollment.capacity(c, row);
+  else await enrollment.currentYear(c, row.academicYearId);
+  a.conflict(operation === "approve" && row.documentsVerified === false, "Document review failed");
+  const saved = await c.tx.admission.update({
+    where: { schoolId: c.schoolId, id },
+    data: {
+      status: states[operation] ?? row.status,
+      documentsVerified: verified,
+      approvedAt: operation === "approve" ? new Date() : undefined,
+    },
+  });
+  await record(c, saved, operation, reason);
+  return db.one(c, id);
 }
-
-
-
-async getReports(
-  schoolId: number,
-  classId?: number,
-  sectionId?: number,
-  academicYearId?: number,
-  startDate?: string,
-  endDate?: string
-) {
-
-  const data = await this.repo.reports(
-    schoolId,
-    classId,
-    sectionId,
-    academicYearId,
-    startDate,
-    endDate
-  );
-
-  return data.map((item: any) => ({
-    id: item.id,
-    admissionNo: item.admissionNo,
-    studentName: item.student?.name,
-    fatherName: item.fatherName,
-    className: item.class?.name,
-    sectionName: item.section?.name,
-    academicYear: item.academicYear?.name,
-    gender: item.student?.gender,
-    phone: item.student?.phoneNumber,
-    email: item.student?.email,
-    status: item.status,
-    createdAt: item.createdAt,
-  }));
-}
-
-// =====================================================
-// REJECT
-// =====================================================
-
-async rejectAdmission(
-  id: number,
-  schoolId: number
-) {
-
-  const admission =
-    await this.repo.findById(
+const convert = a.z
+  .object({
+    studentCode: a.name.optional(),
+    rollNumber: a.id.optional(),
+    admissionNo: a.name.optional(),
+    parentIds: a.z.array(a.id).max(10).default([]),
+    invite: a.z.boolean().default(false),
+  })
+  .strict();
+export async function enroll(c: a.Ctx, id: number, body: unknown) {
+  const data = convert.parse(body ?? {});
+  const { tx, schoolId } = c;
+  const row = await db.one(c, id);
+  a.allow(c, "enrollment.create");
+  await a.feature(c, "enrollment");
+  await a.feature(c, "student");
+  if (row.status === "ACTIVE")
+    return {
       id,
-      schoolId
-    );
-
-  if (!admission) {
-    throw new Error(
-      "Admission not found"
-    );
-  }
-
-  return this.repo.update(
-    id,
-    schoolId,
-    {
-      status: "CANCELLED",
+      studentId: row.studentId,
+      admissionNo: row.admissionNo,
+      rollNumber: row.rollNumber,
+      status: row.status,
+    };
+  a.conflict(row.status !== "APPROVED", "Approval required");
+  await enrollment.capacity(c, row);
+  let studentId = row.studentId;
+  if (!studentId) {
+    a.allow(c, "student.create");
+    const student = await students.create(c, {
+      studentCode: data.studentCode,
+      name: row.studentName,
+      dob: row.dob?.toISOString().slice(0, 10),
+      gender: row.gender ?? undefined,
+      address: row.address ?? undefined,
+      phoneNumber: row.phoneNumber ?? undefined,
+      email: row.email ?? undefined,
+    });
+    studentId = student.id;
+  } else {
+    a.allow(c, "student.read");
+    a.invalid(data.studentCode);
+    if (row.admissionType === "READMISSION") {
+      a.allow(c, "student.status");
+      const prior = a.requireRow(
+        await tx.studentAcademicRecord.findFirst({
+          where: { schoolId, studentId },
+          include: { academicYear: true },
+          orderBy: { academicYear: { startDate: "desc" } },
+        }),
+      );
+      const year = await enrollment.currentYear(c, row.academicYearId);
+      a.conflict(
+        !["TRANSFERRED", "DROPPED"].includes(prior.status) ||
+          !prior.academicYear.endDate ||
+          !year.startDate ||
+          prior.academicYear.endDate >= year.startDate,
+        "Later year required",
+      );
+      a.conflict(!prior.closedAt || prior.isCurrent, "Withdrawal must be reconciled");
+      const student = a.requireRow(
+        await tx.student.findFirst({
+          where: { id: studentId, schoolId, isDeleted: false, isActive: false },
+          select: { userId: true },
+        }),
+      );
+      await tx.student.update({ where: { id: studentId, schoolId }, data: { isActive: true } });
+      if (student.userId) await accountStatus(c, student.userId, true);
     }
-  );
+  }
+  for (const parentId of new Set(data.parentIds)) await link(c, parentId, studentId);
+  const enrollmentRow = await enrollment.create(c, {
+    studentId,
+    academicYearId: row.academicYearId,
+    classId: row.classId,
+    sectionId: row.sectionId,
+    rollNumber: data.rollNumber,
+    admissionNo: data.admissionNo,
+  });
+  if (data.invite) await students.login(c, { studentId, email: row.email });
+  const saved = await tx.admission.update({
+    where: { id, schoolId },
+    data: {
+      studentId,
+      status: "ACTIVE",
+      admissionNo: enrollmentRow.admissionNo,
+      rollNumber: enrollmentRow.rollNumber,
+    },
+    select: db.fields,
+  });
+  await record(c, saved, "enroll");
+  return saved;
 }
-
-
-
-}
-
-export default AdmissionService;

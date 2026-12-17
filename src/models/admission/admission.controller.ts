@@ -1,283 +1,31 @@
-import { Request, Response } from "express";
-import { AdmissionService }from "./admission.service.js";
-
-export class AdmissionController {
-  private service =new AdmissionService();
-  async apply(req: Request,res: Response) {
-    try {
-      const schoolId =(req as any).user.schoolId;
-      const data =await this.service.applyAdmission(req.body,schoolId);
-      res.status(201).json({
-        success: true,
-        message:"Admission applied successfully",
-        data,
-      });
-    } catch (e: any) {
-      res.status(400).json({
-        success: false,
-        message: e.message,
-      });
-    }
-  }
-  async approve(req: Request,res: Response){
-    try {
-      const schoolId =(req as any).user.schoolId;
-      const id =Number(req.params.id);
-      const data =await this.service.approveAdmission(id,schoolId);
-      console.log("Admission Approved Successfully");
-console.log(data);
-      res.json({
-        success: true,
-        data,
-      });
-    } catch (e: any) {
-      res.status(400).json({
-        success: false,
-        message: e.message,
-      });
-    }
-  }
-
-  async list(req: Request, res: Response) {
-
-  try {
-
-    const schoolId = (req as any).user.schoolId;
-
-    const {
-      classId,
-      sectionId,
-      academicYearId,
-      status,
-    } = req.query;
-
-    const data = await this.service.getAdmissions(
-      schoolId,
-      classId ? Number(classId) : undefined,
-      sectionId ? Number(sectionId) : undefined,
-      academicYearId ? Number(academicYearId) : undefined,
-      status ? String(status) : undefined
-    );
-
-    res.json({
-      success: true,
-      data,
-    });
-
-  } catch (e: any) {
-
-    res.status(500).json({
-      success: false,
-      message: e.message,
-    });
-
-  }
-
-}
-
-
-  // async list(
-
-  //   req: Request,
-  //   res: Response
-  // ) {
-
-  //   try {
-
-  //     const schoolId =
-  //       (req as any).user.schoolId;
-
-  //     const data =
-  //       await this.service.getAdmissions(
-  //         schoolId
-  //       );
-
-  //     res.json({
-
-  //       success: true,
-
-  //       data,
-  //     });
-
-  //   } catch (e: any) {
-
-  //     res.status(500).json({
-
-  //       success: false,
-
-  //       message: e.message,
-  //     });
-  //   }
-  // }
-
-// =====================================================
-// VIEW SINGLE
-// =====================================================
-
-async view(
-  req: Request,
-  res: Response
-) {
-   console.log("REQ URL =>", req.originalUrl);
-  console.log("REQ PARAMS =>", req.params);
-  console.log("REQ PARAM ID =>", req.params.id);
-
-  try {
-
-    const schoolId =
-      (req as any).user.schoolId;
-
-    const id =
-      Number(req.params.id);
-console.log("NUMBER ID =>", id);
-    const data =
-      await this.service.getAdmissionById(
-        id,
-        schoolId
-      );
-
-    res.json({
-
-      success: true,
-
-      data,
-    });
-
-  } catch (e: any) {
-
-    res.status(404).json({
-
-      success: false,
-
-      message: e.message,
-    });
-  }
-}
-// =====================================================
-// UPDATE
-// =====================================================
-
-async update(
-  req: Request,
-  res: Response
-) {
-
-  try {
-
-    const schoolId =
-      (req as any).user.schoolId;
-
-    const id =
-      Number(req.params.id);
-
-    const data =
-      await this.service.updateAdmission(
-        id,
-        schoolId,
-        req.body
-      );
-
-    res.json({
-
-      success: true,
-
-      message:
-        "Admission updated successfully",
-
-      data,
-    });
-
-  } catch (e: any) {
-
-    res.status(400).json({
-
-      success: false,
-
-      message: e.message,
-    });
-  }
-}
-
-// =====================================================
-// REJECT
-// =====================================================
-
-async reject(
-  req: Request,
-  res: Response
-) {
-
-  try {
-
-    const schoolId =
-      (req as any).user.schoolId;
-
-    const id =
-      Number(req.params.id);
-
-    const data =
-      await this.service.rejectAdmission(
-        id,
-        schoolId
-      );
-
-    res.json({
-
-      success: true,
-
-      message:
-        "Admission rejected successfully",
-
-      data,
-    });
-
-  } catch (e: any) {
-
-    res.status(400).json({
-
-      success: false,
-
-      message: e.message,
-    });
-  }
-}
-
-async reports(req: Request, res: Response) {
-  try {
-    const schoolId = (req as any).user.schoolId;
-
-   const {
-  classId,
-  sectionId,
-  academicYearId,
-  startDate,
-  endDate,
-} = req.query;
-
-const data = await this.service.getReports(
-  schoolId,
-  classId ? Number(classId) : undefined,
-  sectionId ? Number(sectionId) : undefined,
-  academicYearId ? Number(academicYearId) : undefined,
-  startDate ? String(startDate) : undefined,
-  endDate ? String(endDate) : undefined
-);
-
-    res.json({
-      success: true,
-      data,
-    });
-
-  } catch (e: any) {
-
-    res.status(500).json({
-      success: false,
-      message: e.message,
-    });
-
-  }
-}
-
-}
-
-export default new AdmissionController();
+import * as a from "../people/core.js";
+import * as s from "./admission.service.js";
+import * as db from "./admission.repository.js";
+import { bulk } from "../people/bulk.js";
+export const all = a.read((c, r) => db.list(c, r.query)),
+  one = a.read((c, r) => db.one(c, a.key(r)));
+export const reports = a.read((c, r) => {
+  const q = a.z.object({ academicYearId: a.param.optional() }).strict().parse(r.query);
+  return c.tx.admission.groupBy({ by: ["status"], where: { schoolId: c.schoolId, ...q }, _count: true });
+});
+export const create = a.write("admission", (c, r) => s.save(c, r.body)),
+  update = a.write("admission", (c, r) => s.save(c, r.body, a.key(r)));
+export const approve = a.write("admission", (c, r) => s.decision(c, a.key(r), "approve", r.body)),
+  reject = a.write("admission", (c, r) => s.decision(c, a.key(r), "reject", r.body)),
+  cancel = a.write("admission", (c, r) => s.decision(c, a.key(r), "cancel", r.body));
+export const enroll = a.write("admission", (c, r) => s.enroll(c, a.key(r), r.body), 200);
+export const upload = bulk("admission", s.save);
+export const submit = a.write("admission", (c, r) => s.decision(c, a.key(r), "submit", r.body));
+export const review = a.write("admission", (c, r) => s.decision(c, a.key(r), "review", r.body));
+export const waitlist = a.write("admission", (c, r) => s.decision(c, a.key(r), "waitlist", r.body));
+export const verify = a.write("admission", (c, r) => s.decision(c, a.key(r), "verify", r.body));
+export const history = a.read((c, r) => {
+  const q = a.paging.parse(r.query);
+  return c.tx.admissionDecision.findMany({
+    where: { schoolId: c.schoolId, admissionId: a.key(r) },
+    orderBy: { id: "desc" },
+    ...a.page(q),
+  });
+});
+import { exportRows } from "../people/bulk.js";
+export const csv = exportRows("admission", db.list);

@@ -1,3 +1,4 @@
+import { logFailure } from "../../utils/diagnostics.js";
 import {
   Request,
   Response,
@@ -68,10 +69,7 @@ async create(
 
   } catch (error: any) {
 
-    console.error(
-      "Late Fee Waiver Error:",
-      error
-    );
+    logFailure("Late Fee Waiver Error:", error);
 
     return res.status(400).json({
       success: false,

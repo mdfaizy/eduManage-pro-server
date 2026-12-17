@@ -1,0 +1,18 @@
+import { Router } from "express";
+import { authMiddleware } from "../../middlewares/auth.js";
+import { authorizePermissions as allow, platformOnly } from "../../middlewares/permission.middleware.js";
+import { subscriptions as c } from "./subscription.controller.js";
+const router = Router();
+router.use(authMiddleware);
+router.get("/current", allow(["subscription.read"]), c.current);
+router.get("/history", allow(["subscription.read"]), c.history);
+router.get("/transactions", allow(["billing.read"]), c.billing);
+router.use(platformOnly);
+router.get("/:schoolId/history", allow(["platform.subscription.read"]), c.history);
+router.post("/:schoolId", allow(["platform.subscription.manage"]), c.create);
+router.post("/:schoolId/changes", allow(["platform.subscription.manage"]), c.change);
+router.post("/:schoolId/reconcile", allow(["platform.subscription.manage"]), c.process);
+router.post("/:schoolId/:id/cancel", allow(["platform.subscription.manage"]), c.cancel);
+router.post("/:schoolId/transactions/:id/manual", allow(["platform.billing.record"]), c.settle);
+router.post("/:schoolId/transactions/:id/refund", allow(["platform.billing.refund"]), c.refund);
+export default router;

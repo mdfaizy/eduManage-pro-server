@@ -4,7 +4,6 @@ class StudentDiscountRepository {
   // =====================================
   // VALIDATION HELPERS
   // =====================================
-
   async getStudentInSchool(
     studentId: number,
     schoolId: number
@@ -16,206 +15,10 @@ class StudentDiscountRepository {
       },
     });
   }
-
-
   // =====================================
-// BULK UPDATE + CREATE
-// =====================================
-
-// async bulkUpdate(
-//   schoolId: number,
-//   studentId: number,
-//   discounts: any[]
-// ) {
-//   return prisma.$transaction(async (tx) => {
-//     const results = [];
-
-//     for (const discount of discounts) {
-//       const id = discount.id
-//         ? Number(discount.id)
-//         : null;
-
-//       const feeHeadId = Number(
-//         discount.feeHeadId
-//       );
-
-//       const amount = Number(
-//         discount.amount
-//       );
-
-//       const type = discount.type;
-//       const applyType = discount.applyType;
-
-//       // =====================================
-//       // BASIC VALIDATION
-//       // =====================================
-
-//       if (!feeHeadId) {
-//         throw new Error(
-//           "Fee head is required."
-//         );
-//       }
-
-//       if (!Number.isFinite(amount) || amount < 0) {
-//         throw new Error(
-//           "Invalid discount amount."
-//         );
-//       }
-
-//       if (!type) {
-//         throw new Error(
-//           "Discount type is required."
-//         );
-//       }
-
-//       if (!applyType) {
-//         throw new Error(
-//           "Discount apply type is required."
-//         );
-//       }
-
-//       // =====================================
-//       // FEE HEAD CHECK
-//       // =====================================
-
-//       const feeHead =
-//         await tx.feeHead.findFirst({
-//           where: {
-//             id: feeHeadId,
-//             schoolId,
-//             isActive: true,
-//           },
-//         });
-
-//       if (!feeHead) {
-//         throw new Error(
-//           `Fee head ${feeHeadId} not found.`
-//         );
-//       }
-
-//       // =====================================
-//       // IF ID EXISTS → UPDATE
-//       // =====================================
-
-//       if (id) {
-//         // First make sure this discount
-//         // belongs to same school + student
-
-//         const existing =
-//           await tx.studentDiscount.findFirst({
-//             where: {
-//               id,
-//               schoolId,
-//               studentId,
-//             },
-//           });
-
-//         if (!existing) {
-//           throw new Error(
-//             `Discount ID ${id} not found for this student.`
-//           );
-//         }
-
-        
-//         const updated =
-//           await tx.studentDiscount.update({
-//             where: {
-//               id,
-//             },
-
-//             data: {
-//               feeHeadId,
-//               type,
-//               amount,
-//               applyType,
-
-//               // Optional fields
-//               ...(discount.startMonth !== undefined
-//                 ? {
-//                     startMonth:
-//                       discount.startMonth,
-//                   }
-//                 : {}),
-
-//               ...(discount.endMonth !== undefined
-//                 ? {
-//                     endMonth:
-//                       discount.endMonth,
-//                   }
-//                 : {}),
-
-//               ...(discount.appliedOn !== undefined
-//                 ? {
-//                     appliedOn:
-//                       discount.appliedOn,
-//                   }
-//                 : {}),
-
-//               ...(discount.remarks !== undefined
-//                 ? {
-//                     remarks:
-//                       discount.remarks,
-//                   }
-//                 : {}),
-
-//               isActive: true,
-//             },
-
-//             include: {
-//               student: true,
-//               feeHead: true,
-//             },
-//           });
-
-//         results.push(updated);
-
-//         continue;
-//       }
-
-//       // =====================================
-//       // NO ID → CREATE NEW DISCOUNT
-//       // =====================================
-
-//       const created =
-//         await tx.studentDiscount.create({
-//           data: {
-//             schoolId,
-//             studentId,
-//             feeHeadId,
-//             type,
-//             amount,
-//             applyType,
-
-//             startMonth:
-//               discount.startMonth ?? null,
-
-//             endMonth:
-//               discount.endMonth ?? null,
-
-//             // appliedOn:
-//             //   discount.appliedOn ?? null,
-//             appliedOn: null,
-
-//             remarks:
-//               discount.remarks ?? null,
-
-//             isActive: true,
-//           },
-
-//           include: {
-//             student: true,
-//             feeHead: true,
-//           },
-//         });
-
-//       results.push(created);
-//     }
-
-//     return results;
-//   });
-// }
-
-async bulkUpdate(
+  // BULK UPDATE + CREATE
+  // =====================================
+  async bulkUpdate(
     schoolId: number,
     studentId: number,
     discounts: any[]
@@ -230,8 +33,8 @@ async bulkUpdate(
       for (const discount of discounts) {
         const id =
           discount.id !== undefined &&
-          discount.id !== null &&
-          Number(discount.id) > 0
+            discount.id !== null &&
+            Number(discount.id) > 0
             ? Number(discount.id)
             : null;
 
@@ -430,13 +233,13 @@ async bulkUpdate(
 
           const shouldResetAppliedOn =
             existing.applyType ===
-              "ONE_TIME" ||
+            "ONE_TIME" ||
             existing.applyType ===
-              "YEARLY" ||
+            "YEARLY" ||
             applyType ===
-              "ONE_TIME" ||
+            "ONE_TIME" ||
             applyType ===
-              "YEARLY";
+            "YEARLY";
 
           // -----------------------------------------------
           // UPDATE
@@ -467,13 +270,13 @@ async bulkUpdate(
 
                 startMonth:
                   discount.startMonth !==
-                  undefined
+                    undefined
                     ? discount.startMonth
                     : existing.startMonth,
 
                 endMonth:
                   discount.endMonth !==
-                  undefined
+                    undefined
                     ? discount.endMonth
                     : existing.endMonth,
 
@@ -492,8 +295,8 @@ async bulkUpdate(
                 //
                 ...(shouldResetAppliedOn
                   ? {
-                      appliedOn: null,
-                    }
+                    appliedOn: null,
+                  }
                   : {}),
 
                 // -----------------------------
@@ -502,7 +305,7 @@ async bulkUpdate(
 
                 remarks:
                   discount.remarks !==
-                  undefined
+                    undefined
                     ? discount.remarks
                     : existing.remarks,
 
@@ -551,18 +354,18 @@ async bulkUpdate(
 
               startMonth:
                 applyType ===
-                "MONTHLY"
+                  "MONTHLY"
                   ? Number(
-                      discount.startMonth
-                    )
+                    discount.startMonth
+                  )
                   : null,
 
               endMonth:
                 applyType ===
-                "MONTHLY"
+                  "MONTHLY"
                   ? Number(
-                      discount.endMonth
-                    )
+                    discount.endMonth
+                  )
                   : null,
 
               // -----------------------------------------
@@ -607,181 +410,177 @@ async bulkUpdate(
       return results;
     });
   }
+  // =====================================
+  // GET APPLICABLE FEE
+  // =====================================
+  async getApplicableFee(
+    studentId: number,
+    feeHeadId: number,
+    schoolId: number
+  ) {
+    // -------------------------------------
+    // 1. Get student
+    // -------------------------------------
 
-// =====================================
-// GET APPLICABLE FEE
-// =====================================
+    const student = await prisma.student.findFirst({
+      where: {
+        id: studentId,
+        schoolId,
+      },
+    });
 
-async getApplicableFee(
-  studentId: number,
-  feeHeadId: number,
-  schoolId: number
-) {
-  // -------------------------------------
-  // 1. Get student
-  // -------------------------------------
+    if (!student) {
+      throw new Error("Student not found.");
+    }
 
-  const student = await prisma.student.findFirst({
-    where: {
-      id: studentId,
-      schoolId,
-    },
-  });
+    // -------------------------------------
+    // 2. Get student's current academic record
+    // -------------------------------------
 
-  if (!student) {
-    throw new Error("Student not found.");
+    const academicRecord =
+      await prisma.studentAcademicRecord.findFirst({
+        where: {
+          studentId,
+          schoolId,
+          // isActive: true,
+          isCurrent: true,
+        },
+
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+
+    if (!academicRecord) {
+      throw new Error(
+        "Student academic record not found."
+      );
+    }
+
+    // -------------------------------------
+    // 3. Find Fee Structure Item
+    // -------------------------------------
+
+    const feeItem =
+      await prisma.feeStructureItem.findFirst({
+        where: {
+          feeHeadId,
+
+          feeStructure: {
+            schoolId,
+
+            classId:
+              academicRecord.classId,
+
+            academicYearId:
+              academicRecord.academicYearId,
+
+            isActive: true,
+          },
+        },
+
+        include: {
+          feeHead: true,
+
+          feeStructure: true,
+        },
+      });
+
+    if (!feeItem) {
+      throw new Error(
+        "Fee structure not found for this student and fee head."
+      );
+    }
+
+    // -------------------------------------
+    // 4. Get existing active discounts
+    // -------------------------------------
+
+    const existingDiscounts =
+      await prisma.studentDiscount.findMany({
+        where: {
+          studentId,
+          schoolId,
+          feeHeadId,
+          isActive: true,
+        },
+      });
+
+    // -------------------------------------
+    // 5. Calculate existing discount
+    // -------------------------------------
+
+    let existingDiscountAmount = 0;
+
+    for (const discount of existingDiscounts) {
+      existingDiscountAmount +=
+        Number(discount.amount || 0);
+    }
+
+    // -------------------------------------
+    // 6. Actual fee
+    // -------------------------------------
+
+    const feeAmount =
+      Number(feeItem.amount || 0);
+
+    // -------------------------------------
+    // 7. Remaining discount
+    // -------------------------------------
+
+    const remainingDiscount = Math.max(
+      feeAmount - existingDiscountAmount,
+      0
+    );
+
+    // -------------------------------------
+    // 8. Return
+    // -------------------------------------
+
+    return {
+      studentId,
+
+      feeHeadId,
+
+      feeHeadName:
+        feeItem.feeHead.name,
+
+      feeAmount,
+
+      frequency:
+        feeItem.frequency,
+
+      existingDiscount:
+        existingDiscountAmount,
+
+      maximumDiscount:
+        remainingDiscount,
+
+      remainingAmount:
+        remainingDiscount,
+    };
   }
 
-  // -------------------------------------
-  // 2. Get student's current academic record
-  // -------------------------------------
-
-  const academicRecord =
-    await prisma.studentAcademicRecord.findFirst({
+  async getByStudent(
+    studentId: number,
+    schoolId: number
+  ) {
+    return prisma.studentDiscount.findMany({
       where: {
         studentId,
         schoolId,
-        // isActive: true,
-        isCurrent: true,
+      },
+
+      include: {
+        student: true,
+        feeHead: true,
       },
 
       orderBy: {
         createdAt: "desc",
       },
     });
-
-  if (!academicRecord) {
-    throw new Error(
-      "Student academic record not found."
-    );
   }
-
-  // -------------------------------------
-  // 3. Find Fee Structure Item
-  // -------------------------------------
-
-  const feeItem =
-    await prisma.feeStructureItem.findFirst({
-      where: {
-        feeHeadId,
-
-        feeStructure: {
-          schoolId,
-
-          classId:
-            academicRecord.classId,
-
-          academicYearId:
-            academicRecord.academicYearId,
-
-          isActive: true,
-        },
-      },
-
-      include: {
-        feeHead: true,
-
-        feeStructure: true,
-      },
-    });
-
-  if (!feeItem) {
-    throw new Error(
-      "Fee structure not found for this student and fee head."
-    );
-  }
-
-  // -------------------------------------
-  // 4. Get existing active discounts
-  // -------------------------------------
-
-  const existingDiscounts =
-    await prisma.studentDiscount.findMany({
-      where: {
-        studentId,
-        schoolId,
-        feeHeadId,
-        isActive: true,
-      },
-    });
-
-  // -------------------------------------
-  // 5. Calculate existing discount
-  // -------------------------------------
-
-  let existingDiscountAmount = 0;
-
-  for (const discount of existingDiscounts) {
-    existingDiscountAmount +=
-      Number(discount.amount || 0);
-  }
-
-  // -------------------------------------
-  // 6. Actual fee
-  // -------------------------------------
-
-  const feeAmount =
-    Number(feeItem.amount || 0);
-
-  // -------------------------------------
-  // 7. Remaining discount
-  // -------------------------------------
-
-  const remainingDiscount = Math.max(
-    feeAmount - existingDiscountAmount,
-    0
-  );
-
-  // -------------------------------------
-  // 8. Return
-  // -------------------------------------
-
-  return {
-    studentId,
-
-    feeHeadId,
-
-    feeHeadName:
-      feeItem.feeHead.name,
-
-    feeAmount,
-
-    frequency:
-      feeItem.frequency,
-
-    existingDiscount:
-      existingDiscountAmount,
-
-    maximumDiscount:
-      remainingDiscount,
-
-    remainingAmount:
-      remainingDiscount,
-  };
-}
-
-
-
-  async getByStudent(
-  studentId: number,
-  schoolId: number
-) {
-  return prisma.studentDiscount.findMany({
-    where: {
-      studentId,
-      schoolId,
-    },
-
-    include: {
-      student: true,
-      feeHead: true,
-    },
-
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-}
 
   async getFeeHeadInSchool(
     feeHeadId: number,
@@ -845,12 +644,11 @@ async getApplicableFee(
   // =====================================
   // DUPLICATE CHECK
   // =====================================
-
   async findExisting(
     schoolId: number,
     studentId: number,
     feeHeadId: number,
-    applyType: string
+    applyType: import("../../generated/prisma/index.js").DiscountApplyType
   ) {
     return prisma.studentDiscount.findFirst({
       where: {
@@ -859,14 +657,12 @@ async getApplicableFee(
         feeHeadId,
         applyType,
         isActive: true,
-      },  
+      },
     });
   }
-
   // =====================================
   // GET ALL
   // =====================================
-
   async getAll(schoolId: number) {
     return prisma.studentDiscount.findMany({
       where: {
@@ -883,11 +679,9 @@ async getApplicableFee(
       },
     });
   }
-
   // =====================================
   // GET ONE
   // =====================================
-
   async getOne(
     id: number,
     schoolId: number
@@ -930,11 +724,9 @@ async getApplicableFee(
       },
     });
   }
-
   // =====================================
   // DELETE
   // =====================================
-
   async delete(
     id: number,
     schoolId: number
@@ -948,7 +740,6 @@ async getApplicableFee(
       },
     });
   }
-
   // =====================================
   // TOGGLE
   // =====================================
@@ -1003,11 +794,4 @@ async getApplicableFee(
     });
   }
 }
-
 export default new StudentDiscountRepository();
-
-
-
-
-
-

@@ -1,147 +1,83 @@
-import prisma from "../../config/prisma.js";
-import { AdmissionStatus } from "@prisma/client";
-export class AdmissionRepository {
+import * as a from "../people/core.js";
 
-  async create(data: any) {
-    return prisma.admission.create({ data });
-  }
-
-  async findById(id: number, schoolId: number) {
-  console.log("ID =>", id);
-  console.log("School ID =>", schoolId);
-    return prisma.admission.findFirst({
-
-      where: {
-        id,
-        schoolId,
+export const fields = {
+  id: true,
+  studentName: true,
+  applicationRef: true,
+  documentsVerified: true,
+  classId: true,
+  sectionId: true,
+  academicYearId: true,
+  admissionNo: true,
+  studentId: true,
+  status: true,
+  approvedAt: true,
+  admissionDate: true,
+  admissionType: true,
+  rollNumber: true,
+};
+export async function one(c: a.Reader, id: number) {
+  return a.requireRow(
+    await c.tx.admission.findFirst({
+      where: { id, schoolId: c.schoolId },
+      select: {
+        ...fields,
+        dob: true,
+        gender: true,
+        address: true,
+        email: true,
+        phoneNumber: true,
+        previousSchool: true,
+        previousClass: true,
+        previousBoard: true,
+        previousPercentage: true,
+        guardianName: true,
+        guardianRelation: true,
+        guardianPhone: true,
+        guardianEmail: true,
+        fatherName: true,
+        fatherPhone: true,
+        fatherEmail: true,
+        motherName: true,
+        motherPhone: true,
+        motherEmail: true,
       },
-
-      include: {
-        student: true,
-        class: true,
-        section: true,
-        academicYear: true,
-      },
-    });
-  }
-  async findAll(
-  schoolId: number,
-  classId?: number,
-  sectionId?: number,
-  academicYearId?: number,
-  status?: string
-) {
-
-  return prisma.admission.findMany({
-
+    }),
+  );
+}
+export function list(c: a.Reader, query: unknown) {
+  const q = a.directory
+    .extend({
+      academicYearId: a.param.optional(),
+      classId: a.param.optional(),
+      studentId: a.param.optional(),
+      status: a.z
+        .enum([
+          "DRAFT",
+          "UNDER_REVIEW",
+          "WAITLISTED",
+          "REJECTED",
+          "PENDING",
+          "APPROVED",
+          "CANCELLED",
+          "ACTIVE",
+          "TRANSFERRED",
+          "COMPLETED",
+        ])
+        .optional(),
+    })
+    .parse(query);
+  return c.tx.admission.findMany({
     where: {
-
-      schoolId,
-
-      ...(classId && {
-        classId,
-      }),
-
-      ...(sectionId && {
-        sectionId,
-      }),
-
-      ...(academicYearId && {
-        academicYearId,
-      }),
-
-      ...(status && {
-        status,
-      }),
-
+      schoolId: c.schoolId,
+      studentName: { contains: q.search },
+      status: q.status,
+      studentId: q.studentId,
+      classId: q.classId,
+      academicYearId: q.academicYearId,
     },
-
-    include: {
-
-      student: true,
-
-      class: true,
-
-      section: true,
-
-      academicYear: true,
-
-    },
-
-    orderBy: {
-
-      createdAt: "desc",
-
-    },
-
+    select: fields,
+    orderBy: { id: q.direction },
+    ...a.page(q),
   });
-
-}
-
-  async update(
-  id: number,
-  schoolId: number,
-  data: any
-) {
-
-  return prisma
-    .admission
-    .updateMany({
-
-      where: {
-
-        id,
-
-        schoolId,
-      },
-
-      data,
-    });
-}
-
-async reports(
-  schoolId: number,
-  classId?: number,
-  sectionId?: number,
-  academicYearId?: number,
-  startDate?: string,
-  endDate?: string
-) {
-
-  return prisma.admission.findMany({
-
-    where: {
-
-      schoolId,
-
-      ...(classId && { classId }),
-
-      ...(sectionId && { sectionId }),
-
-      ...(academicYearId && { academicYearId }),
-
-      ...(startDate &&
-        endDate && {
-          createdAt: {
-            gte: new Date(startDate),
-            lte: new Date(`${endDate}T23:59:59.999Z`),
-          },
-        }),
-
-    },
-
-    include: {
-      student: true,
-      class: true,
-      section: true,
-      academicYear: true,
-    },
-
-    orderBy: {
-      createdAt: "desc",
-    },
-
-  });
-
-}
 }

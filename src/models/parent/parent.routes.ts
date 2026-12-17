@@ -1,0 +1,15 @@
+import { Router } from "express";
+import * as c from "./parent.controller.js";
+const router = Router();
+router.get("/export", c.csv);
+router.get("/", c.all);
+router.get("/:id", c.one);
+router.post("/", c.create);
+router.post("/import", c.upload);
+router.patch("/:id", c.update);
+router.patch("/:id/status", c.status);
+router.post("/:id/invite", c.invite);
+router.put("/:id/students/:studentId", c.link);
+router.delete("/:id/students/:studentId", c.link);
+router.get("/:id/students/:studentId/history", c.history);
+export default router;

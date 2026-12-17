@@ -1,8 +1,8 @@
 import {
  PaymentTransactionStatus,
-} from "../../generated/prisma";
+} from "../../generated/prisma/index.js";
 
-import prisma from "../../config/prisma";
+import prisma from "../../config/prisma.js";
 
 export interface PaymentReportQuery {
   classId?: number;
@@ -52,22 +52,10 @@ export class ReportsRepository {
     // DEBUG
     // ---------------------------------------------------
 
-    console.log("=================================");
 
-    console.log("STUDENT FEE REPORT QUERY");
 
-    console.log("QUERY:", query);
 
-    console.log(
-      "WHERE:",
-      JSON.stringify(
-        where,
-        null,
-        2
-      )
-    );
 
-    console.log("=================================");
 
     // ---------------------------------------------------
     // GET STUDENT FEES
@@ -76,7 +64,7 @@ export class ReportsRepository {
     const studentFees =await prisma.studentFee.findMany({
         where,
         include: {
-          student: true,
+          student: { include: { academicRecords: { where: {isCurrent:true}, select:{admissionNo:true}, take:1 } } },
           feeStructure: {
             include: {
               class: true,
@@ -88,10 +76,6 @@ export class ReportsRepository {
           id: "desc",
         },
       });
-    console.log(
-      "STUDENT FEES COUNT:",
-      studentFees.length
-    );
     // ---------------------------------------------------
     // GROUP STUDENTS
     // ---------------------------------------------------
@@ -147,7 +131,7 @@ export class ReportsRepository {
       // -------------------------------------------------
 
       const payments =
-        await prisma.paymentReceipt.findMany({
+        await prisma.payment.findMany({
           where: paymentWhere,
 
           orderBy: {
@@ -156,7 +140,7 @@ export class ReportsRepository {
 
           select: {
             amount: true,
-            receiptNo: true,
+            receipts: { orderBy: { issuedAt: "desc" }, take: 1, select: { receiptNo: true } },
             paymentDate: true,
           },
         });
@@ -199,15 +183,13 @@ export class ReportsRepository {
             studentId,
 
             studentName:
-              `${fee.student?.firstName || ""} ${
-                fee.student?.lastName || ""
-              }`.trim(),
+              fee.student?.name || "",
 
             studentCode:
               fee.student?.studentCode || "",
 
             admissionNo:
-              fee.student?.admissionNo || "",
+              fee.student?.academicRecords[0]?.admissionNo || "",
 
             classId:
               fee.feeStructure?.classId || null,
@@ -237,7 +219,7 @@ export class ReportsRepository {
             dueAmount: 0,
 
             invoiceNo:
-              payments[0]?.receiptNo || "",
+              payments[0]?.receipts[0]?.receiptNo || "",
 
             lastPaymentDate:
               payments[0]?.paymentDate ||
@@ -311,7 +293,7 @@ export class ReportsRepository {
             latestPayment.paymentDate;
 
           student.invoiceNo =
-            latestPayment.receiptNo || "";
+            latestPayment.receipts[0]?.receiptNo || "";
         }
       }
     }
@@ -382,28 +364,10 @@ export class ReportsRepository {
     // FINAL LOG
     // ===================================================
 
-    console.log(
-      "================================="
-    );
 
-    console.log(
-      "FINAL REPORT COUNT:",
-      students.length
-    );
 
-    console.log(
-      "FINAL REPORT:",
-      students
-    );
 
-    console.log(
-      "REPORT SUMMARY:",
-      summary
-    );
 
-    console.log(
-      "================================="
-    );
 
     return {
       students,

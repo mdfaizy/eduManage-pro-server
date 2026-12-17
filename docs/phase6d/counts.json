@@ -1,0 +1,10 @@
+{
+  "registered": 360,
+  "distinct": 360,
+  "requests": 407,
+  "postmanPaths": 318,
+  "postmanPassed": 318,
+  "integrationSuccess": 152,
+  "combinedSuccess": 360,
+  "observed": 360
+}

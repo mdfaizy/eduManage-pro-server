@@ -602,7 +602,7 @@ class StudentFeeRepository {
       include: {
         student: true,
         feeStructure: true,
-        receipts: true,
+        // receipts: true,
 
         items: {
           include: {
@@ -632,7 +632,7 @@ class StudentFeeRepository {
         schoolId,
       },
       include: {
-        receipts: true,
+        // receipts: true,
         feeStructure: true,
         items: {
           include: {

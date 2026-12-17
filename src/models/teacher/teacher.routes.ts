@@ -1,22 +1,15 @@
-// src/models/teacher/teacher.routes.ts
 import { Router } from "express";
-import { TeacherController } from "./teacher.controller";
-import { authMiddleware } from "../../middlewares/auth";
-
+import * as c from "./teacher.controller.js";
 const router = Router();
-const controller = new TeacherController();
-
-router.post("/", authMiddleware, (req, res) => controller.createTeacher(req, res));
-router.get("/", authMiddleware, (req, res) => controller.getTeachers(req, res));
-router.get("/:id", authMiddleware, (req, res) => controller.getOne(req, res));
-router.patch(
-  "/:id/status",
-  authMiddleware,
-  (req, res) => controller.toggleStatus(req, res)
-);
-
-router.patch("/:id", authMiddleware, (req, res) =>
-  controller.update(req, res)
-);
-
+router.post("/", c.create);
+router.post("/import", c.upload);
+router.get("/export", c.download);
+router.get("/", c.all);
+router.get("/:id", c.one);
+router.patch("/:id", c.update);
+router.patch("/:id/status", c.status);
+router.post("/:id/invite", c.invite);
+router.get("/:id/history", c.history);
+router.patch("/:id/access", c.access);
+router.patch("/:id/rejoin", c.rejoin);
 export default router;

@@ -121,6 +121,8 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 });
 
 exports.Prisma.ClassScalarFieldEnum = {
+  displayOrder: 'displayOrder',
+  archivedAt: 'archivedAt',
   id: 'id',
   name: 'name',
   description: 'description',
@@ -133,6 +135,8 @@ exports.Prisma.ClassScalarFieldEnum = {
 };
 
 exports.Prisma.SectionScalarFieldEnum = {
+  displayOrder: 'displayOrder',
+  archivedAt: 'archivedAt',
   id: 'id',
   name: 'name',
   classId: 'classId',
@@ -190,7 +194,9 @@ exports.Prisma.ClassTeacherScalarFieldEnum = {
   teacherId: 'teacherId',
   classId: 'classId',
   sectionId: 'sectionId',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId'
 };
 
 exports.Prisma.DayScalarFieldEnum = {
@@ -211,16 +217,22 @@ exports.Prisma.TeacherSubjectScalarFieldEnum = {
   teacherId: 'teacherId',
   subjectId: 'subjectId',
   classId: 'classId',
-  sectionId: 'sectionId'
+  sectionId: 'sectionId',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId'
 };
 
 exports.Prisma.SchoolTimingScalarFieldEnum = {
+  openingTime: 'openingTime',
+  closingTime: 'closingTime',
+  timezone: 'timezone',
   id: 'id',
   schoolId: 'schoolId',
   academicYear: 'academicYear',
   type: 'type',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  academicYearId: 'academicYearId'
 };
 
 exports.Prisma.PeriodScalarFieldEnum = {
@@ -239,6 +251,12 @@ exports.Prisma.PeriodScalarFieldEnum = {
 };
 
 exports.Prisma.AcademicYearScalarFieldEnum = {
+  lifecycle: 'lifecycle',
+  activatedAt: 'activatedAt',
+  closedAt: 'closedAt',
+  archivedAt: 'archivedAt',
+  changedById: 'changedById',
+  timetableState: 'timetableState',
   id: 'id',
   schoolId: 'schoolId',
   name: 'name',
@@ -265,13 +283,82 @@ exports.Prisma.TimetableScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.SubjectOfferingScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId',
+  createdAt: 'createdAt',
+  classId: 'classId',
+  subjectId: 'subjectId',
+  optional: 'optional'
+};
+
+exports.Prisma.SyllabusEditionScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId',
+  createdAt: 'createdAt',
+  syllabusId: 'syllabusId',
+  version: 'version',
+  status: 'status',
+  chapters: 'chapters',
+  description: 'description',
+  type: 'type',
+  maxMarks: 'maxMarks',
+  passMarks: 'passMarks',
+  publishedAt: 'publishedAt',
+  publishedById: 'publishedById',
+  archivedAt: 'archivedAt'
+};
+
+exports.Prisma.SyllabusProgressScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId',
+  createdAt: 'createdAt',
+  editionId: 'editionId',
+  recordId: 'recordId',
+  teacherId: 'teacherId',
+  percent: 'percent',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AssignmentIntervalScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId',
+  createdAt: 'createdAt',
+  classId: 'classId',
+  sectionId: 'sectionId',
+  subjectId: 'subjectId',
+  teacherId: 'teacherId',
+  slotId: 'slotId',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt'
+};
+
+exports.Prisma.TimetableVersionScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId',
+  createdAt: 'createdAt',
+  version: 'version',
+  snapshot: 'snapshot',
+  publishedAt: 'publishedAt',
+  publishedById: 'publishedById',
+  archivedAt: 'archivedAt'
+};
+
 exports.Prisma.StudentAttendanceSessionScalarFieldEnum = {
   id: 'id',
   schoolId: 'schoolId',
+  academicYearId: 'academicYearId',
   classId: 'classId',
   sectionId: 'sectionId',
   markedById: 'markedById',
+  updatedById: 'updatedById',
   attendanceDate: 'attendanceDate',
+  isLocked: 'isLocked',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -282,6 +369,35 @@ exports.Prisma.StudentAttendanceRecordScalarFieldEnum = {
   studentId: 'studentId',
   status: 'status',
   remarks: 'remarks',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  schoolId: 'schoolId'
+};
+
+exports.Prisma.SchoolHolidayScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  academicYearId: 'academicYearId',
+  title: 'title',
+  description: 'description',
+  type: 'type',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AttendancePolicyScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  weeklyOffDays: 'weeklyOffDays',
+  lateWeight: 'lateWeight',
+  latesPerAbsent: 'latesPerAbsent',
+  halfDayWeight: 'halfDayWeight',
+  leaveTreatment: 'leaveTreatment',
+  minAttendancePercent: 'minAttendancePercent',
+  teacherEditWindowDays: 'teacherEditWindowDays',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -300,13 +416,20 @@ exports.Prisma.EmployeeAttendanceScalarFieldEnum = {
 };
 
 exports.Prisma.UserScalarFieldEnum = {
+  suspendedAt: 'suspendedAt',
   id: 'id',
   name: 'name',
+  mobile: 'mobile',
   email: 'email',
   password: 'password',
+  mustChangePassword: 'mustChangePassword',
   isActive: 'isActive',
   isDeleted: 'isDeleted',
   emailVerified: 'emailVerified',
+  failedLoginAttempts: 'failedLoginAttempts',
+  lockedUntil: 'lockedUntil',
+  lastLoginAt: 'lastLoginAt',
+  createdById: 'createdById',
   schoolId: 'schoolId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -315,7 +438,9 @@ exports.Prisma.UserScalarFieldEnum = {
 exports.Prisma.RoleScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  description: 'description',
   schoolId: 'schoolId',
+  isSystem: 'isSystem',
   profileType: 'profileType',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -382,7 +507,8 @@ exports.Prisma.ExamSubjectScalarFieldEnum = {
   totalMarks: 'totalMarks',
   passingMarks: 'passingMarks',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  schoolId: 'schoolId'
 };
 
 exports.Prisma.ExamMarkScalarFieldEnum = {
@@ -392,7 +518,8 @@ exports.Prisma.ExamMarkScalarFieldEnum = {
   obtainedMarks: 'obtainedMarks',
   remarks: 'remarks',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  schoolId: 'schoolId'
 };
 
 exports.Prisma.FeeHeadScalarFieldEnum = {
@@ -429,7 +556,8 @@ exports.Prisma.FeeStructureItemScalarFieldEnum = {
   amount: 'amount',
   frequency: 'frequency',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  schoolId: 'schoolId'
 };
 
 exports.Prisma.StudentFeeScalarFieldEnum = {
@@ -450,7 +578,8 @@ exports.Prisma.StudentFeeScalarFieldEnum = {
   dueDate: 'dueDate',
   remarks: 'remarks',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  lateFeeWaived: 'lateFeeWaived'
 };
 
 exports.Prisma.StudentFeeItemScalarFieldEnum = {
@@ -459,7 +588,8 @@ exports.Prisma.StudentFeeItemScalarFieldEnum = {
   feeHeadId: 'feeHeadId',
   amount: 'amount',
   frequency: 'frequency',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  schoolId: 'schoolId'
 };
 
 exports.Prisma.ReportScalarFieldEnum = {
@@ -578,16 +708,9 @@ exports.Prisma.PaymentScalarFieldEnum = {
 exports.Prisma.PaymentReceiptScalarFieldEnum = {
   id: 'id',
   schoolId: 'schoolId',
-  studentId: 'studentId',
-  studentFeeId: 'studentFeeId',
   paymentId: 'paymentId',
   receiptNo: 'receiptNo',
-  amount: 'amount',
-  paymentDate: 'paymentDate',
   issuedAt: 'issuedAt',
-  paymentMethod: 'paymentMethod',
-  transactionId: 'transactionId',
-  remarks: 'remarks',
   receivedById: 'receivedById',
   status: 'status',
   createdAt: 'createdAt',
@@ -611,22 +734,121 @@ exports.Prisma.RefundScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.AuditLogScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  userId: 'userId',
+  action: 'action',
+  entity: 'entity',
+  entityId: 'entityId',
+  oldData: 'oldData',
+  newData: 'newData',
+  description: 'description',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.EmploymentPeriodScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  actorId: 'actorId',
+  createdAt: 'createdAt',
+  teacherId: 'teacherId',
+  staffId: 'staffId',
+  designationId: 'designationId',
+  designationName: 'designationName',
+  employmentType: 'employmentType',
+  status: 'status',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt',
+  endStatus: 'endStatus',
+  endedById: 'endedById',
+  reason: 'reason'
+};
+
+exports.Prisma.GuardianChangeScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  actorId: 'actorId',
+  createdAt: 'createdAt',
+  relationship: 'relationship',
+  isPrimary: 'isPrimary',
+  isEmergency: 'isEmergency',
+  authorized: 'authorized',
+  isActive: 'isActive',
+  studentId: 'studentId',
+  parentId: 'parentId'
+};
+
+exports.Prisma.AdmissionDecisionScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  actorId: 'actorId',
+  createdAt: 'createdAt',
+  admissionId: 'admissionId',
+  operation: 'operation',
+  status: 'status',
+  reason: 'reason',
+  verified: 'verified'
+};
+
+exports.Prisma.EnrollmentPlacementScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  actorId: 'actorId',
+  createdAt: 'createdAt',
+  recordId: 'recordId',
+  academicYearId: 'academicYearId',
+  classId: 'classId',
+  sectionId: 'sectionId',
+  rollNumber: 'rollNumber',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt',
+  reason: 'reason',
+  endedById: 'endedById'
+};
+
+exports.Prisma.PrivateDocumentScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  actorId: 'actorId',
+  createdAt: 'createdAt',
+  teacherId: 'teacherId',
+  staffId: 'staffId',
+  studentId: 'studentId',
+  parentId: 'parentId',
+  admissionId: 'admissionId',
+  category: 'category',
+  originalName: 'originalName',
+  storageKey: 'storageKey',
+  contentType: 'contentType',
+  sizeBytes: 'sizeBytes',
+  checksum: 'checksum',
+  verified: 'verified',
+  verifiedAt: 'verifiedAt',
+  verifiedById: 'verifiedById',
+  deletedAt: 'deletedAt'
+};
+
 exports.Prisma.SchoolScalarFieldEnum = {
   id: 'id',
+  code: 'code',
   name: 'name',
   email: 'email',
   phone: 'phone',
+  address: 'address',
+  city: 'city',
+  state: 'state',
+  pincode: 'pincode',
+  board: 'board',
+  logo: 'logo',
+  slug: 'slug',
+  timezone: 'timezone',
   status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-};
-
-exports.Prisma.PlanScalarFieldEnum = {
-  id: 'id',
-  name: 'name',
-  price: 'price',
-  duration: 'duration',
-  features: 'features',
+  blockedReason: 'blockedReason',
+  createdById: 'createdById',
+  deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -637,6 +859,8 @@ exports.Prisma.SchoolSubscriptionScalarFieldEnum = {
   planId: 'planId',
   startDate: 'startDate',
   endDate: 'endDate',
+  priceAtPurchase: 'priceAtPurchase',
+  currency: 'currency',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -647,19 +871,52 @@ exports.Prisma.SchoolRequestScalarFieldEnum = {
   schoolName: 'schoolName',
   email: 'email',
   phone: 'phone',
+  source: 'source',
+  notes: 'notes',
   status: 'status',
+  schoolId: 'schoolId',
+  reviewedById: 'reviewedById',
+  reviewedAt: 'reviewedAt',
+  rejectionReason: 'rejectionReason',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.TransactionScalarFieldEnum = {
+exports.Prisma.SubscriptionTransactionScalarFieldEnum = {
   id: 'id',
   schoolId: 'schoolId',
+  subscriptionId: 'subscriptionId',
   amount: 'amount',
+  currency: 'currency',
   gateway: 'gateway',
   reference: 'reference',
+  gatewayPaymentId: 'gatewayPaymentId',
   status: 'status',
-  createdAt: 'createdAt'
+  rawPayload: 'rawPayload',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PlanScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  price: 'price',
+  duration: 'duration',
+  features: 'features',
+  code: 'code',
+  description: 'description',
+  currency: 'currency',
+  billingCycle: 'billingCycle',
+  trialDays: 'trialDays',
+  studentLimit: 'studentLimit',
+  teacherLimit: 'teacherLimit',
+  adminLimit: 'adminLimit',
+  classLimit: 'classLimit',
+  storageLimit: 'storageLimit',
+  isActive: 'isActive',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.StudentScalarFieldEnum = {
@@ -676,13 +933,15 @@ exports.Prisma.StudentScalarFieldEnum = {
   email: 'email',
   isActive: 'isActive',
   isDeleted: 'isDeleted',
-  lateFee: 'lateFee',
-  lateFeeWaived: 'lateFeeWaived',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  lateFee: 'lateFee',
+  lateFeeWaived: 'lateFeeWaived'
 };
 
 exports.Prisma.StudentAcademicRecordScalarFieldEnum = {
+  closedAt: 'closedAt',
+  closureReason: 'closureReason',
   id: 'id',
   schoolId: 'schoolId',
   studentId: 'studentId',
@@ -700,6 +959,8 @@ exports.Prisma.StudentAcademicRecordScalarFieldEnum = {
 };
 
 exports.Prisma.AdmissionScalarFieldEnum = {
+  applicationRef: 'applicationRef',
+  documentsVerified: 'documentsVerified',
   id: 'id',
   schoolId: 'schoolId',
   studentId: 'studentId',
@@ -715,6 +976,7 @@ exports.Prisma.AdmissionScalarFieldEnum = {
   previousSchool: 'previousSchool',
   previousClass: 'previousClass',
   previousPercentage: 'previousPercentage',
+  previousBoard: 'previousBoard',
   rollNumber: 'rollNumber',
   admissionNo: 'admissionNo',
   bloodGroup: 'bloodGroup',
@@ -733,21 +995,15 @@ exports.Prisma.AdmissionScalarFieldEnum = {
   guardianName: 'guardianName',
   guardianRelation: 'guardianRelation',
   guardianPhone: 'guardianPhone',
-  guardianEmail: 'guardianEmail',
   admissionType: 'admissionType',
   status: 'status',
   admissionDate: 'admissionDate',
   approvedAt: 'approvedAt',
   medium: 'medium',
-  previousBoard: 'previousBoard',
   tcNumber: 'tcNumber',
-  createdAt: 'createdAt'
-};
-
-exports.Prisma.StudentParentScalarFieldEnum = {
-  studentId: 'studentId',
-  parentId: 'parentId',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  guardianEmail: 'guardianEmail'
 };
 
 exports.Prisma.ParentScalarFieldEnum = {
@@ -769,36 +1025,110 @@ exports.Prisma.ParentScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.StudentParentScalarFieldEnum = {
+  relationship: 'relationship',
+  isPrimary: 'isPrimary',
+  isEmergency: 'isEmergency',
+  authorized: 'authorized',
+  isActive: 'isActive',
+  studentId: 'studentId',
+  parentId: 'parentId',
+  createdAt: 'createdAt',
+  schoolId: 'schoolId'
+};
+
+exports.Prisma.SubscriptionChangeScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  fromSubscriptionId: 'fromSubscriptionId',
+  toSubscriptionId: 'toSubscriptionId',
+  oldPlanId: 'oldPlanId',
+  newPlanId: 'newPlanId',
+  oldPlanName: 'oldPlanName',
+  newPlanName: 'newPlanName',
+  oldPlanPrice: 'oldPlanPrice',
+  newPlanPrice: 'newPlanPrice',
+  creditAmount: 'creditAmount',
+  payableAmount: 'payableAmount',
+  currency: 'currency',
+  prorationDetails: 'prorationDetails',
+  changeType: 'changeType',
+  status: 'status',
+  requestedById: 'requestedById',
+  reason: 'reason',
+  failureReason: 'failureReason',
+  transactionId: 'transactionId',
+  effectiveAt: 'effectiveAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.TeacherScalarFieldEnum = {
+  employmentType: 'employmentType',
   id: 'id',
   userId: 'userId',
   schoolId: 'schoolId',
   teacherCode: 'teacherCode',
-  phone: 'phone',
   gender: 'gender',
   joiningDate: 'joiningDate',
   qualification: 'qualification',
+  designationId: 'designationId',
+  status: 'status',
+  leavingDate: 'leavingDate',
+  leavingReason: 'leavingReason',
+  deletedAt: 'deletedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  phone: 'phone'
+};
+
+exports.Prisma.DesignationScalarFieldEnum = {
+  isActive: 'isActive',
+  archivedAt: 'archivedAt',
+  id: 'id',
+  schoolId: 'schoolId',
+  name: 'name',
+  description: 'description',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
 exports.Prisma.StaffScalarFieldEnum = {
+  employmentType: 'employmentType',
   id: 'id',
   userId: 'userId',
   schoolId: 'schoolId',
-  designationId: 'designationId'
-};
-
-exports.Prisma.DesignationScalarFieldEnum = {
-  id: 'id',
-  name: 'name'
+  designationId: 'designationId',
+  employeeCode: 'employeeCode',
+  joiningDate: 'joiningDate',
+  gender: 'gender',
+  qualification: 'qualification',
+  status: 'status',
+  leavingDate: 'leavingDate',
+  leavingReason: 'leavingReason',
+  deletedAt: 'deletedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.PayrollScalarFieldEnum = {
   id: 'id',
+  schoolId: 'schoolId',
   staffId: 'staffId',
+  teacherId: 'teacherId',
   salary: 'salary',
-  month: 'month'
+  allowances: 'allowances',
+  deductions: 'deductions',
+  netSalary: 'netSalary',
+  month: 'month',
+  year: 'year',
+  status: 'status',
+  paidAt: 'paidAt',
+  paymentMode: 'paymentMode',
+  paymentReference: 'paymentReference',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.SortOrder = {
@@ -807,6 +1137,11 @@ exports.Prisma.SortOrder = {
 };
 
 exports.Prisma.JsonNullValueInput = {
+  JsonNull: Prisma.JsonNull
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
   JsonNull: Prisma.JsonNull
 };
 
@@ -857,6 +1192,9 @@ exports.Prisma.DayOrderByRelevanceFieldEnum = {
 };
 
 exports.Prisma.SchoolTimingOrderByRelevanceFieldEnum = {
+  openingTime: 'openingTime',
+  closingTime: 'closingTime',
+  timezone: 'timezone',
   academicYear: 'academicYear'
 };
 
@@ -874,8 +1212,21 @@ exports.Prisma.TimetableOrderByRelevanceFieldEnum = {
   endTime: 'endTime'
 };
 
+exports.Prisma.SyllabusEditionOrderByRelevanceFieldEnum = {
+  description: 'description'
+};
+
 exports.Prisma.StudentAttendanceRecordOrderByRelevanceFieldEnum = {
   remarks: 'remarks'
+};
+
+exports.Prisma.SchoolHolidayOrderByRelevanceFieldEnum = {
+  title: 'title',
+  description: 'description'
+};
+
+exports.Prisma.AttendancePolicyOrderByRelevanceFieldEnum = {
+  weeklyOffDays: 'weeklyOffDays'
 };
 
 exports.Prisma.EmployeeAttendanceOrderByRelevanceFieldEnum = {
@@ -884,12 +1235,14 @@ exports.Prisma.EmployeeAttendanceOrderByRelevanceFieldEnum = {
 
 exports.Prisma.UserOrderByRelevanceFieldEnum = {
   name: 'name',
+  mobile: 'mobile',
   email: 'email',
   password: 'password'
 };
 
 exports.Prisma.RoleOrderByRelevanceFieldEnum = {
   name: 'name',
+  description: 'description',
   profileType: 'profileType'
 };
 
@@ -967,9 +1320,7 @@ exports.Prisma.PaymentOrderByRelevanceFieldEnum = {
 };
 
 exports.Prisma.PaymentReceiptOrderByRelevanceFieldEnum = {
-  receiptNo: 'receiptNo',
-  transactionId: 'transactionId',
-  remarks: 'remarks'
+  receiptNo: 'receiptNo'
 };
 
 exports.Prisma.RefundOrderByRelevanceFieldEnum = {
@@ -977,25 +1328,82 @@ exports.Prisma.RefundOrderByRelevanceFieldEnum = {
   transactionId: 'transactionId'
 };
 
-exports.Prisma.SchoolOrderByRelevanceFieldEnum = {
-  name: 'name',
-  email: 'email',
-  phone: 'phone'
+exports.Prisma.AuditLogOrderByRelevanceFieldEnum = {
+  action: 'action',
+  entity: 'entity',
+  description: 'description',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent'
 };
 
-exports.Prisma.PlanOrderByRelevanceFieldEnum = {
-  name: 'name'
+exports.Prisma.EmploymentPeriodOrderByRelevanceFieldEnum = {
+  designationName: 'designationName',
+  employmentType: 'employmentType',
+  reason: 'reason'
+};
+
+exports.Prisma.GuardianChangeOrderByRelevanceFieldEnum = {
+  relationship: 'relationship'
+};
+
+exports.Prisma.AdmissionDecisionOrderByRelevanceFieldEnum = {
+  operation: 'operation',
+  reason: 'reason'
+};
+
+exports.Prisma.EnrollmentPlacementOrderByRelevanceFieldEnum = {
+  reason: 'reason'
+};
+
+exports.Prisma.PrivateDocumentOrderByRelevanceFieldEnum = {
+  category: 'category',
+  originalName: 'originalName',
+  storageKey: 'storageKey',
+  contentType: 'contentType',
+  checksum: 'checksum'
+};
+
+exports.Prisma.SchoolOrderByRelevanceFieldEnum = {
+  code: 'code',
+  name: 'name',
+  email: 'email',
+  phone: 'phone',
+  address: 'address',
+  city: 'city',
+  state: 'state',
+  pincode: 'pincode',
+  board: 'board',
+  logo: 'logo',
+  slug: 'slug',
+  timezone: 'timezone',
+  blockedReason: 'blockedReason'
+};
+
+exports.Prisma.SchoolSubscriptionOrderByRelevanceFieldEnum = {
+  currency: 'currency'
 };
 
 exports.Prisma.SchoolRequestOrderByRelevanceFieldEnum = {
   schoolName: 'schoolName',
   email: 'email',
-  phone: 'phone'
+  phone: 'phone',
+  source: 'source',
+  notes: 'notes',
+  rejectionReason: 'rejectionReason'
 };
 
-exports.Prisma.TransactionOrderByRelevanceFieldEnum = {
+exports.Prisma.SubscriptionTransactionOrderByRelevanceFieldEnum = {
+  currency: 'currency',
   gateway: 'gateway',
-  reference: 'reference'
+  reference: 'reference',
+  gatewayPaymentId: 'gatewayPaymentId'
+};
+
+exports.Prisma.PlanOrderByRelevanceFieldEnum = {
+  name: 'name',
+  code: 'code',
+  description: 'description',
+  currency: 'currency'
 };
 
 exports.Prisma.StudentOrderByRelevanceFieldEnum = {
@@ -1008,16 +1416,19 @@ exports.Prisma.StudentOrderByRelevanceFieldEnum = {
 };
 
 exports.Prisma.StudentAcademicRecordOrderByRelevanceFieldEnum = {
+  closureReason: 'closureReason',
   admissionNo: 'admissionNo'
 };
 
 exports.Prisma.AdmissionOrderByRelevanceFieldEnum = {
+  applicationRef: 'applicationRef',
   studentName: 'studentName',
   address: 'address',
   phoneNumber: 'phoneNumber',
   email: 'email',
   previousSchool: 'previousSchool',
   previousClass: 'previousClass',
+  previousBoard: 'previousBoard',
   admissionNo: 'admissionNo',
   bloodGroup: 'bloodGroup',
   nationality: 'nationality',
@@ -1035,10 +1446,9 @@ exports.Prisma.AdmissionOrderByRelevanceFieldEnum = {
   guardianName: 'guardianName',
   guardianRelation: 'guardianRelation',
   guardianPhone: 'guardianPhone',
-  guardianEmail: 'guardianEmail',
   medium: 'medium',
-  previousBoard: 'previousBoard',
-  tcNumber: 'tcNumber'
+  tcNumber: 'tcNumber',
+  guardianEmail: 'guardianEmail'
 };
 
 exports.Prisma.ParentOrderByRelevanceFieldEnum = {
@@ -1055,19 +1465,43 @@ exports.Prisma.ParentOrderByRelevanceFieldEnum = {
   guardianPhone: 'guardianPhone'
 };
 
+exports.Prisma.StudentParentOrderByRelevanceFieldEnum = {
+  relationship: 'relationship'
+};
+
+exports.Prisma.SubscriptionChangeOrderByRelevanceFieldEnum = {
+  oldPlanName: 'oldPlanName',
+  newPlanName: 'newPlanName',
+  currency: 'currency',
+  reason: 'reason',
+  failureReason: 'failureReason'
+};
+
 exports.Prisma.TeacherOrderByRelevanceFieldEnum = {
+  employmentType: 'employmentType',
   teacherCode: 'teacherCode',
-  phone: 'phone',
   gender: 'gender',
-  qualification: 'qualification'
+  qualification: 'qualification',
+  leavingReason: 'leavingReason',
+  phone: 'phone'
 };
 
 exports.Prisma.DesignationOrderByRelevanceFieldEnum = {
-  name: 'name'
+  name: 'name',
+  description: 'description'
+};
+
+exports.Prisma.StaffOrderByRelevanceFieldEnum = {
+  employmentType: 'employmentType',
+  employeeCode: 'employeeCode',
+  gender: 'gender',
+  qualification: 'qualification',
+  leavingReason: 'leavingReason'
 };
 
 exports.Prisma.PayrollOrderByRelevanceFieldEnum = {
-  month: 'month'
+  paymentMode: 'paymentMode',
+  paymentReference: 'paymentReference'
 };
 exports.SubjectType = exports.$Enums.SubjectType = {
   CORE: 'CORE',
@@ -1084,12 +1518,38 @@ exports.TimingType = exports.$Enums.TimingType = {
   EXAM: 'EXAM'
 };
 
+exports.YearLifecycle = exports.$Enums.YearLifecycle = {
+  DRAFT: 'DRAFT',
+  ACTIVE: 'ACTIVE',
+  CLOSED: 'CLOSED',
+  ARCHIVED: 'ARCHIVED'
+};
+
+exports.ReleaseState = exports.$Enums.ReleaseState = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+  ARCHIVED: 'ARCHIVED'
+};
+
 exports.AttendanceStatus = exports.$Enums.AttendanceStatus = {
   PRESENT: 'PRESENT',
   ABSENT: 'ABSENT',
   LATE: 'LATE',
   HALF_DAY: 'HALF_DAY',
   LEAVE: 'LEAVE'
+};
+
+exports.HolidayType = exports.$Enums.HolidayType = {
+  HOLIDAY: 'HOLIDAY',
+  VACATION: 'VACATION',
+  EXAM_BREAK: 'EXAM_BREAK',
+  OTHER: 'OTHER'
+};
+
+exports.LeaveTreatment = exports.$Enums.LeaveTreatment = {
+  EXCLUDE_FROM_WORKING_DAYS: 'EXCLUDE_FROM_WORKING_DAYS',
+  COUNT_AS_ABSENT: 'COUNT_AS_ABSENT',
+  COUNT_AS_PRESENT: 'COUNT_AS_PRESENT'
 };
 
 exports.EmployeeAttendanceStatus = exports.$Enums.EmployeeAttendanceStatus = {
@@ -1114,12 +1574,6 @@ exports.ExamType = exports.$Enums.ExamType = {
   MID_TERM: 'MID_TERM',
   FINAL_EXAM: 'FINAL_EXAM',
   PRACTICAL: 'PRACTICAL'
-};
-
-exports.DiscountApplyType = exports.$Enums.DiscountApplyType = {
-  ONE_TIME: 'ONE_TIME',
-  MONTHLY: 'MONTHLY',
-  YEARLY: 'YEARLY'
 };
 
 exports.FeeFrequency = exports.$Enums.FeeFrequency = {
@@ -1155,6 +1609,12 @@ exports.DiscountType = exports.$Enums.DiscountType = {
   PERCENTAGE: 'PERCENTAGE'
 };
 
+exports.DiscountApplyType = exports.$Enums.DiscountApplyType = {
+  ONE_TIME: 'ONE_TIME',
+  MONTHLY: 'MONTHLY',
+  YEARLY: 'YEARLY'
+};
+
 exports.PaymentMethod = exports.$Enums.PaymentMethod = {
   CASH: 'CASH',
   ONLINE: 'ONLINE',
@@ -1188,6 +1648,26 @@ exports.RefundStatus = exports.$Enums.RefundStatus = {
   CANCELLED: 'CANCELLED'
 };
 
+exports.EmploymentStatus = exports.$Enums.EmploymentStatus = {
+  ACTIVE: 'ACTIVE',
+  ON_LEAVE: 'ON_LEAVE',
+  RESIGNED: 'RESIGNED',
+  TERMINATED: 'TERMINATED'
+};
+
+exports.AdmissionStatus = exports.$Enums.AdmissionStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  ACTIVE: 'ACTIVE',
+  CANCELLED: 'CANCELLED',
+  TRANSFERRED: 'TRANSFERRED',
+  COMPLETED: 'COMPLETED',
+  DRAFT: 'DRAFT',
+  UNDER_REVIEW: 'UNDER_REVIEW',
+  WAITLISTED: 'WAITLISTED',
+  REJECTED: 'REJECTED'
+};
+
 exports.SchoolStatus = exports.$Enums.SchoolStatus = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
@@ -1195,6 +1675,8 @@ exports.SchoolStatus = exports.$Enums.SchoolStatus = {
 };
 
 exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
+  TRIAL: 'TRIAL',
+  PENDING_PAYMENT: 'PENDING_PAYMENT',
   ACTIVE: 'ACTIVE',
   EXPIRED: 'EXPIRED',
   CANCELLED: 'CANCELLED'
@@ -1209,7 +1691,16 @@ exports.RequestStatus = exports.$Enums.RequestStatus = {
 exports.PaymentStatus = exports.$Enums.PaymentStatus = {
   SUCCESS: 'SUCCESS',
   FAILED: 'FAILED',
-  PENDING: 'PENDING'
+  PENDING: 'PENDING',
+  REFUNDED: 'REFUNDED'
+};
+
+exports.BillingCycle = exports.$Enums.BillingCycle = {
+  MONTHLY: 'MONTHLY',
+  QUARTERLY: 'QUARTERLY',
+  HALF_YEARLY: 'HALF_YEARLY',
+  YEARLY: 'YEARLY',
+  LIFETIME: 'LIFETIME'
 };
 
 exports.Gender = exports.$Enums.Gender = {
@@ -1233,13 +1724,26 @@ exports.AdmissionType = exports.$Enums.AdmissionType = {
   READMISSION: 'READMISSION'
 };
 
-exports.AdmissionStatus = exports.$Enums.AdmissionStatus = {
+exports.SubscriptionChangeType = exports.$Enums.SubscriptionChangeType = {
+  UPGRADE: 'UPGRADE',
+  DOWNGRADE: 'DOWNGRADE',
+  RENEWAL: 'RENEWAL',
+  TRIAL_CONVERSION: 'TRIAL_CONVERSION'
+};
+
+exports.SubscriptionChangeStatus = exports.$Enums.SubscriptionChangeStatus = {
+  PENDING: 'PENDING',
+  SCHEDULED: 'SCHEDULED',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED'
+};
+
+exports.PayrollStatus = exports.$Enums.PayrollStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
-  ACTIVE: 'ACTIVE',
-  CANCELLED: 'CANCELLED',
-  TRANSFERRED: 'TRANSFERRED',
-  COMPLETED: 'COMPLETED'
+  PAID: 'PAID',
+  CANCELLED: 'CANCELLED'
 };
 
 exports.Prisma.ModelName = {
@@ -1255,8 +1759,15 @@ exports.Prisma.ModelName = {
   Period: 'Period',
   AcademicYear: 'AcademicYear',
   Timetable: 'Timetable',
+  SubjectOffering: 'SubjectOffering',
+  SyllabusEdition: 'SyllabusEdition',
+  SyllabusProgress: 'SyllabusProgress',
+  AssignmentInterval: 'AssignmentInterval',
+  TimetableVersion: 'TimetableVersion',
   StudentAttendanceSession: 'StudentAttendanceSession',
   StudentAttendanceRecord: 'StudentAttendanceRecord',
+  SchoolHoliday: 'SchoolHoliday',
+  AttendancePolicy: 'AttendancePolicy',
   EmployeeAttendance: 'EmployeeAttendance',
   User: 'User',
   Role: 'Role',
@@ -1284,19 +1795,26 @@ exports.Prisma.ModelName = {
   Payment: 'Payment',
   PaymentReceipt: 'PaymentReceipt',
   Refund: 'Refund',
+  AuditLog: 'AuditLog',
+  EmploymentPeriod: 'EmploymentPeriod',
+  GuardianChange: 'GuardianChange',
+  AdmissionDecision: 'AdmissionDecision',
+  EnrollmentPlacement: 'EnrollmentPlacement',
+  PrivateDocument: 'PrivateDocument',
   School: 'School',
-  Plan: 'Plan',
   SchoolSubscription: 'SchoolSubscription',
   SchoolRequest: 'SchoolRequest',
-  Transaction: 'Transaction',
+  SubscriptionTransaction: 'SubscriptionTransaction',
+  Plan: 'Plan',
   Student: 'Student',
   StudentAcademicRecord: 'StudentAcademicRecord',
   Admission: 'Admission',
-  StudentParent: 'StudentParent',
   Parent: 'Parent',
+  StudentParent: 'StudentParent',
+  SubscriptionChange: 'SubscriptionChange',
   Teacher: 'Teacher',
-  Staff: 'Staff',
   Designation: 'Designation',
+  Staff: 'Staff',
   Payroll: 'Payroll'
 };
 

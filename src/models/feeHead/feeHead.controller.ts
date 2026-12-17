@@ -1,12 +1,13 @@
+import {schoolActor} from "../../middlewares/permission.middleware.js";
 import { Request, Response, } from "express";
-import service from "./feeHead.service";
+import service from "./feeHead.service.js";
 class FeeHeadController {
   // =====================================================
   // CREATE
   // =====================================================
   async create(req: Request, res: Response) {
     try {
-      const schoolId = (req as any).user.schoolId;
+      const schoolId = schoolActor(res).schoolId;
       const data = await service.create({
         ...req.body, schoolId,
       });
@@ -32,7 +33,7 @@ class FeeHeadController {
 
     try {
 
-      const schoolId = (req as any).user.schoolId;
+      const schoolId = schoolActor(res).schoolId;
 
       const data =
         await service.getAll(
